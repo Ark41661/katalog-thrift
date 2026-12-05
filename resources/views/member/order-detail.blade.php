@@ -1,197 +1,192 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pesanan #{{ $order->order_number }} - {{ $storeName }}</title>
-    <style>
-        :root{--bg:#f1f5f9;--surface:#fff;--surface2:#f8fafc;--text:#0f172a;--text2:#475569;--muted:#94a3b8;--border:#e2e8f0;--accent:#dc2626;--green:#16a34a;--greenbg:#dcfce7;--yellow:#f59e0b;--shadow:0 1px 3px rgba(0,0,0,.06);--radius:12px;--font:system-ui,-apple-system,'Segoe UI',sans-serif}
-        [data-theme=dark]{--bg:#0f172a;--surface:#1e293b;--surface2:#334155;--text:#f1f5f9;--text2:#94a3b8;--muted:#64748b;--border:#334155;--shadow:0 1px 3px rgba(0,0,0,.3);--greenbg:#166534}
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:var(--font);background:var(--bg);color:var(--text);transition:background .2s,color .2s}
-        .topbar{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
-        .topbar-inner{width:min(1100px,94%);margin:0 auto;display:flex;justify-content:space-between;align-items:center;height:60px}
-        .topbar-brand{font-size:18px;font-weight:900;letter-spacing:2px;text-decoration:none;color:var(--text)}
-        .topbar-nav{display:flex;gap:18px;align-items:center}
-        .topbar-nav a{font-size:13px;font-weight:600;color:var(--text2);text-decoration:none}
-        .topbar-nav a:hover{color:var(--accent)}
-        .container{width:min(720px,94%);margin:28px auto}
-        .back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--text2);text-decoration:none;margin-bottom:16px}
-        .back-link:hover{color:var(--text)}
-        .header-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center}
-        .header-card .hc-number{font-size:18px;font-weight:900}
-        .header-card .hc-date{font-size:12px;color:var(--text2);margin-top:2px}
-        .order-status{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:14px;font-weight:700}
-        .status-pending{background:#fef3c7;color:#92400e}
-        .status-paid{background:#dbeafe;color:#1e40af}
-        .status-processed{background:#e0e7ff;color:#3730a3}
-        .status-shipped{background:#ede9fe;color:#5b21b6}
-        .status-delivered{background:var(--greenbg);color:var(--green)}
-        .status-cancelled{background:#fef2f2;color:#991b1b}
-        .timeline{display:flex;gap:0;margin-bottom:24px;overflow-x:auto;padding:4px 0}
-        .tl-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;min-width:80px}
-        .tl-step:not(:last-child)::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--border);z-index:0}
-        .tl-step.done:not(:last-child)::after{background:var(--green)}
-        .tl-step.active:not(:last-child)::after{background:var(--green)}
-        .tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid var(--border);background:var(--surface);z-index:1;font-weight:700}
-        .tl-step.done .tl-dot{border-color:var(--green);background:var(--green);color:#fff}
-        .tl-step.active .tl-dot{border-color:var(--yellow);background:var(--yellow);color:#fff}
-        .tl-label{font-size:10px;font-weight:600;color:var(--text2);margin-top:6px;text-align:center;white-space:nowrap}
-        .tl-step.done .tl-label{color:var(--green)}
-        .tl-step.active .tl-label{color:var(--yellow)}
-        .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
-        .card h2{font-size:15px;font-weight:800;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-        .info-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px}
-        .info-row .il{color:var(--text2)}
-        .info-row .ir{font-weight:600;text-align:right}
-        .order-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
-        .order-item:last-child{border-bottom:0}
-        .order-item img{width:56px;height:70px;object-fit:cover;border-radius:8px;flex-shrink:0}
-        .order-item .oi-info{flex:1}
-        .order-item .oi-name{font-weight:700}
-        .order-item .oi-meta{color:var(--text2);font-size:11px;margin-top:2px}
-        .order-item .oi-price{font-weight:700;color:var(--accent)}
-        .total-row{display:flex;justify-content:space-between;font-size:18px;font-weight:900;padding-top:12px;border-top:1px solid var(--border);margin-top:8px;color:var(--accent)}
-        .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;border:0;cursor:pointer;text-decoration:none;transition:all .15s}
-        .btn-primary{background:var(--accent);color:#fff}
-        .btn-primary:hover{opacity:.85}
-        .btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border)}
-        .btn-outline:hover{background:var(--surface2)}
-        .payment-info{background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:16px;margin-top:16px;font-size:13px}
-        .payment-info .pi-title{font-weight:700;margin-bottom:6px}
-        .payment-info .pi-detail{color:var(--text2);font-size:12px}
-    </style>
-    @include('partials.editorial-theme-bridge')
-</head>
-<body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <a href="{{ route('catalog.index') }}" class="topbar-brand">{{ $storeName }}</a>
-            <nav class="topbar-nav">
-                <a href="{{ route('catalog.index') }}">Katalog</a>
-                <a href="{{ route('orders.index') }}">Pesanan</a>
-            </nav>
-        </div>
-    </header>
+@php
+    $steps = [
+        'pending'   => ['label' => 'Dibuat',     'icon' => '📝'],
+        'paid'      => ['label' => 'Dibayar',    'icon' => '💰'],
+        'processed' => ['label' => 'Diproses',   'icon' => '🔄'],
+        'shipped'   => ['label' => 'Dikirim',    'icon' => '📦'],
+        'delivered' => ['label' => 'Diterima',   'icon' => '🎉'],
+    ];
+    $statusOrder = array_keys($steps);
+    $curIdx = array_search($order->status, $statusOrder, true);
 
-    <div class="container">
-        <a href="{{ route('orders.index') }}" class="back-link">← Kembali ke Pesanan</a>
+    $statusBadge = match($order->status) {
+        'pending'   => ['label' => $order->payment_method === 'cod' ? '⏳ Menunggu Konfirmasi COD' : '⏳ Menunggu Pembayaran', 'cls' => 'bg-amber-100 text-amber-800'],
+        'paid'      => ['label' => '✅ Dibayar',    'cls' => 'bg-cobalt-tint text-cobalt'],
+        'processed' => ['label' => '🔄 Diproses',   'cls' => 'bg-cobalt-tint text-cobalt'],
+        'shipped'   => ['label' => '📦 Dikirim',    'cls' => 'bg-surface-muted text-ink'],
+        'delivered' => ['label' => '🎉 Diterima',   'cls' => 'bg-sage-tint text-sage'],
+        'cancelled' => ['label' => '❌ Dibatalkan', 'cls' => 'bg-accent-tint text-accent'],
+        default     => ['label' => ucfirst($order->status), 'cls' => 'bg-surface-muted text-ink'],
+    };
 
-        <div class="header-card">
+    $bankName = config('catalog.bank_name', 'BCA');
+    $bankAccount = config('catalog.bank_account', '1234567890');
+    $bankHolder = config('catalog.bank_holder', 'Katalog Thrift');
+    $waNumber = preg_replace('/[^0-9]/', '', (string) config('catalog.whatsapp_number', '6281234567890'));
+    $waMessage = rawurlencode(
+        "Halo Admin {$storeName}, saya ingin konfirmasi pembayaran pesanan:\n" .
+        "• Invoice: {$order->order_number}\n" .
+        "• Penerima: {$order->recipient}\n" .
+        "• Total: Rp " . number_format($order->total_amount, 0, ',', '.') . "\n" .
+        "• Transfer ke: {$bankName} ({$bankAccount})\n\n" .
+        "Berikut saya lampirkan bukti transfernya."
+    );
+    $waUrl = "https://wa.me/{$waNumber}?text={$waMessage}";
+    $itemsSubtotal = $order->items->sum('subtotal');
+@endphp
+<x-layouts.public :title="'Pesanan #' . $order->order_number" :store-name="$storeName">
+    <section class="container-editorial max-w-3xl py-8 lg:py-10">
+        <a href="{{ route('orders.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink">
+            ← Kembali ke Semua Pesanan
+        </a>
+
+        {{-- Header --}}
+        <div class="card-surface mt-4 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
             <div>
-                <div class="hc-number">#{{ $order->order_number }}</div>
-                <div class="hc-date">{{ $order->created_at->format('d M Y, H:i') }}</div>
+                <p class="text-xs font-bold tracking-widest text-ink-muted uppercase">Invoice Pesanan</p>
+                <h1 class="mt-0.5 font-mono text-lg font-extrabold text-ink sm:text-xl">#{{ $order->order_number }}</h1>
+                <p class="mt-0.5 text-xs text-ink-muted">{{ $order->created_at->format('d M Y, H:i') }}</p>
             </div>
-            <span class="order-status status-{{ $order->status }}">
-                @switch($order->status)
-                    @case('pending') ⏳ Menunggu Pembayaran @break
-                    @case('paid') ✅ Dibayar @break
-                    @case('processed') 🔄 Diproses @break
-                    @case('shipped') 📦 Dikirim @break
-                    @case('delivered') 🎉 Diterima @break
-                    @case('cancelled') ❌ Dibatalkan @break
-                    @default {{ $order->status }}
-                @endswitch
+            <span class="inline-flex rounded-full px-3.5 py-1.5 text-xs font-bold {{ $statusBadge['cls'] }}">
+                {{ $statusBadge['label'] }}
             </span>
         </div>
 
         {{-- Timeline --}}
-        @php
-            $steps = ['pending' => ['label' => 'Pesanan Dibuat', 'icon' => '📝'],
-                       'paid' => ['label' => 'Pembayaran', 'icon' => '💰'],
-                       'processed' => ['label' => 'Diproses', 'icon' => '🔄'],
-                       'shipped' => ['label' => 'Dikirim', 'icon' => '📦'],
-                       'delivered' => ['label' => 'Diterima', 'icon' => '🎉']];
-            $orderStatus = $order->status;
-            $found = false;
-        @endphp
-        <div class="card">
-            <div class="timeline">
-                @foreach($steps as $key => $step)
-                    @php
-                        $isDone = in_array($orderStatus, ['delivered']) || (!$found && $orderStatus === $key) || (!$found && in_array($orderStatus, array_keys(array_slice($steps, array_search($key, array_keys($steps)) + 1))));
-                        $isActive = $orderStatus === $key;
-                        if ($isActive) $found = true;
-                        if (!$found && $orderStatus !== $key) $isDone = false;
-                    @endphp
-                    @if($key === 'pending' || $found || $isDone)
-                    <div class="tl-step {{ $isDone ? 'done' : '' }} {{ $isActive ? 'active' : '' }}">
-                        <div class="tl-dot">{{ $step['icon'] }}</div>
-                        <div class="tl-label">{{ $step['label'] }}</div>
-                    </div>
-                    @endif
-                @endforeach
+        @if($order->status !== 'cancelled')
+            <div class="card-surface mt-4 p-5 sm:p-6">
+                <ol class="grid grid-cols-5 gap-2">
+                    @foreach($steps as $key => $step)
+                        @php
+                            $idx = array_search($key, $statusOrder, true);
+                            $isDone = $curIdx !== false && $idx < $curIdx;
+                            $isActive = $curIdx !== false && $idx === $curIdx;
+                        @endphp
+                        <li class="flex flex-col items-center text-center">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-base {{ $isActive ? 'border-accent bg-accent text-white' : ($isDone ? 'border-sage bg-sage text-white' : 'border-border bg-canvas text-ink-muted') }}">
+                                {{ $step['icon'] }}
+                            </span>
+                            <span class="mt-2 text-[11px] font-bold {{ $isActive ? 'text-accent' : ($isDone ? 'text-sage' : 'text-ink-muted') }}">
+                                {{ $step['label'] }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ol>
             </div>
-        </div>
+        @endif
 
-        {{-- Payment Info --}}
+        {{-- Conditional Payment Info (Transfer vs COD) --}}
         @if($order->status === 'pending')
-        <div class="payment-info">
-            <div class="pi-title">💳 Informasi Pembayaran</div>
-            <div class="pi-detail">
-                Transfer ke rekening berikut:<br>
-                Bank BCA — 1234567890 — a.n. Katalog Thrift<br>
-                Total: <strong>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</strong><br>
-                Konfirmasi pembayaran melalui WhatsApp setelah transfer.
-            </div>
-        </div>
+            @if($order->payment_method === 'cod')
+                <div class="mt-4 rounded-xl border border-sage/30 bg-sage-tint/70 p-5 text-sm text-sage">
+                    <p class="font-extrabold">💵 Pesanan COD (Bayar di Tempat)</p>
+                    <p class="mt-1 text-xs leading-relaxed">
+                        Kamu tidak perlu transfer terlebih dahulu. Siapkan uang tunai pas sebesar
+                        <strong>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</strong> saat kurir toko mengantarkan pesanan ke alamatmu.
+                    </p>
+                </div>
+            @else
+                <div class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+                    <p class="font-extrabold">💳 Instruksi Transfer Bank</p>
+                    <dl class="mt-3 space-y-1.5 text-xs">
+                        <div class="flex justify-between"><dt class="text-amber-800">Bank</dt><dd class="font-bold">{{ $bankName }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-amber-800">No. Rekening</dt><dd class="font-mono text-sm font-extrabold tracking-wider">{{ $bankAccount }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-amber-800">Atas Nama</dt><dd class="font-bold">{{ $bankHolder }}</dd></div>
+                        <div class="flex justify-between border-t border-amber-200 pt-2"><dt class="text-amber-800">Total Transfer</dt><dd class="text-base font-extrabold text-accent tabular-nums">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</dd></div>
+                    </dl>
+                    <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="btn-sage mt-4 w-full py-2.5 text-xs sm:w-auto">
+                        💬 Konfirmasi Transfer via WhatsApp
+                    </a>
+                </div>
+            @endif
         @endif
 
         {{-- Items --}}
-        <div class="card">
-            <h2>🛒 Item Pesanan</h2>
-            @foreach($order->items as $item)
-            <div class="order-item">
-                <img src="{{ $item->product_image ? (\Str::startsWith($item->product_image, 'http') ? $item->product_image : \Illuminate\Support\Facades\Storage::url($item->product_image)) : 'https://placehold.co/56x70?text=N/A' }}" alt="{{ $item->product_name }}">
-                <div class="oi-info">
-                    <div class="oi-name">{{ $item->product_name }}</div>
-                    <div class="oi-meta">{{ $item->size }} × {{ $item->quantity }} · @if($item->product && $item->product->partner)🏪 {{ $item->product->partner->store_name }} @endif</div>
+        <section class="card-surface mt-4 p-5 sm:p-6">
+            <h2 class="mb-4 border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Item Pesanan</h2>
+            <div class="divide-y divide-border">
+                @foreach($order->items as $item)
+                    <div class="flex items-center gap-3.5 py-3">
+                        <img
+                            src="{{ $item->product_image ? (\Illuminate\Support\Str::startsWith($item->product_image, 'http') ? $item->product_image : \Illuminate\Support\Facades\Storage::url($item->product_image)) : '' }}"
+                            alt="{{ $item->product_name }}"
+                            width="56"
+                            height="70"
+                            class="h-16 w-14 shrink-0 rounded-lg border border-border bg-surface-muted object-cover"
+                        >
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-bold text-ink">{{ $item->product_name }}</p>
+                            <p class="mt-0.5 text-xs text-ink-muted">
+                                Size {{ $item->size ?? '—' }} × {{ $item->quantity }}
+                                @if($item->product && $item->product->partner)
+                                    · 🏪 {{ $item->product->partner->store_name }}
+                                @endif
+                            </p>
+                        </div>
+                        <p class="shrink-0 text-sm font-extrabold text-accent tabular-nums">
+                            Rp {{ number_format($item->subtotal, 0, ',', '.') }}
+                        </p>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="mt-4 space-y-1.5 border-t border-border pt-4 text-xs">
+                <div class="flex justify-between text-ink-muted">
+                    <span>Subtotal Produk</span>
+                    <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($itemsSubtotal, 0, ',', '.') }}</span>
                 </div>
-                <div class="oi-price">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</div>
+                @if($order->shipping_cost > 0)
+                    <div class="flex justify-between text-ink-muted">
+                        <span>Ongkir Kurir Toko ({{ $order->distance_km }} km)</span>
+                        <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</span>
+                    </div>
+                @endif
+                @if($order->expedition_cost > 0)
+                    <div class="flex justify-between text-ink-muted">
+                        <span>
+                            Ongkir Ekspedisi ({{ strtoupper($order->expedition_courier ?? 'Ekspedisi') }}
+                            {{ $order->expedition_service ? strtoupper($order->expedition_service) : '' }}
+                            @if($order->expedition_etd) · Est. {{ $order->expedition_etd }} @endif)
+                        </span>
+                        <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($order->expedition_cost, 0, ',', '.') }}</span>
+                    </div>
+                @endif
+                <div class="flex items-baseline justify-between border-t border-charcoal pt-3 text-base font-extrabold text-ink">
+                    <span>Total Pembayaran</span>
+                    <span class="text-lg text-accent tabular-nums">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
+                </div>
             </div>
-            @endforeach
-            <div class="info-row" style="font-size:12px;color:var(--text2);"><span class="il">Subtotal</span><span class="ir">Rp {{ number_format($order->items->sum('subtotal'), 0, ',', '.') }}</span></div>
-            @if($order->shipping_cost > 0)
-            <div class="info-row" style="font-size:12px;color:var(--text2);">
-                <span class="il">Ongkos Kirim ({{ $order->distance_km }} km · 🏍 Kurir Toko)</span>
-                <span class="ir">Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</span>
-            </div>
-            @endif
-            @if($order->expedition_cost > 0)
-            <div class="info-row" style="font-size:12px;color:var(--text2);">
-                <span class="il">Ongkos Ekspedisi ({{ strtoupper(str_replace('_', ' ', $order->expedition_courier ?? 'Ekspedisi')) }})</span>
-                <span class="ir">Rp {{ number_format($order->expedition_cost, 0, ',', '.') }}</span>
-            </div>
-            @endif
-            <div class="total-row">
-                <span>Total</span>
-                <span>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
-            </div>
-        </div>
+        </section>
 
-        {{-- Shipping Info --}}
-        <div class="card">
-            <h2>📍 Alamat Pengiriman</h2>
-            <div class="info-row"><span class="il">Penerima</span><span class="ir">{{ $order->recipient }}</span></div>
-            <div class="info-row"><span class="il">No. HP</span><span class="ir">{{ $order->phone }}</span></div>
-            <div class="info-row"><span class="il">Alamat</span><span class="ir">{{ $order->address }}</span></div>
-            <div class="info-row"><span class="il">Kota</span><span class="ir">{{ $order->city }}</span></div>
-            <div class="info-row"><span class="il">Provinsi</span><span class="ir">{{ $order->province }}</span></div>
-            <div class="info-row"><span class="il">Kode Pos</span><span class="ir">{{ $order->postal_code }}</span></div>
-            <div class="info-row"><span class="il">Zona Pengiriman</span><span class="ir">{{ ucfirst(str_replace('_', ' ', $order->delivery_zone)) }}</span></div>
-            <div class="info-row"><span class="il">Kurir</span><span class="ir">{{ $order->courier_type === 'ekspedisi' ? '🚚 Ekspedisi' : '🏍 Kurir Toko' }}</span></div>
-            @if($order->expedition_courier)
-            <div class="info-row"><span class="il">Ekspedisi</span><span class="ir">{{ strtoupper(str_replace('_', ' ', $order->expedition_courier)) }}</span></div>
-            @endif
-            <div class="info-row"><span class="il">Pembayaran</span><span class="ir">{{ $order->payment_method === 'cod' ? '💵 COD (Bayar di Tempat)' : '🏦 Transfer Bank' }}</span></div>
-            @if($order->notes)
-            <div class="info-row"><span class="il">Catatan</span><span class="ir">{{ $order->notes }}</span></div>
-            @endif
-        </div>
+        {{-- Shipping Address Info --}}
+        <section class="card-surface mt-4 p-5 sm:p-6">
+            <h2 class="mb-4 border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Detail Pengiriman</h2>
+            <dl class="grid gap-3 text-xs sm:grid-cols-2">
+                <div><dt class="text-ink-muted">Penerima</dt><dd class="mt-0.5 font-bold text-ink">{{ $order->recipient }}</dd></div>
+                <div><dt class="text-ink-muted">No. HP</dt><dd class="mt-0.5 font-bold text-ink">{{ $order->phone }}</dd></div>
+                <div class="sm:col-span-2"><dt class="text-ink-muted">Alamat Lengkap</dt><dd class="mt-0.5 font-medium text-ink">{{ $order->address }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</dd></div>
+                <div><dt class="text-ink-muted">Zona Pengiriman</dt><dd class="mt-0.5 font-bold text-ink">{{ ucfirst(str_replace('_', ' ', (string) $order->delivery_zone)) }}</dd></div>
+                <div>
+                    <dt class="text-ink-muted">Kurir</dt>
+                    <dd class="mt-0.5 font-bold text-ink">
+                        @if($order->courier_type === 'ekspedisi')
+                            🚚 Ekspedisi — {{ strtoupper($order->expedition_courier ?? '') }} {{ strtoupper($order->expedition_service ?? '') }}
+                            @if($order->expedition_etd) ({{ $order->expedition_etd }}) @endif
+                        @else
+                            🏍 Kurir Toko ({{ $order->distance_km }} km)
+                        @endif
+                    </dd>
+                </div>
+                <div><dt class="text-ink-muted">Metode Pembayaran</dt><dd class="mt-0.5 font-bold text-ink">{{ $order->payment_method === 'cod' ? '💵 COD (Bayar di Tempat)' : '🏦 Transfer Bank' }}</dd></div>
+                @if($order->notes)
+                    <div><dt class="text-ink-muted">Catatan</dt><dd class="mt-0.5 font-medium text-ink">{{ $order->notes }}</dd></div>
+                @endif
+            </dl>
+        </section>
 
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
-            <a href="{{ route('orders.index') }}" class="btn btn-outline">← Semua Pesanan</a>
-            <a href="{{ route('catalog.index') }}" class="btn btn-primary">Belanja Lagi</a>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+            <a href="{{ route('orders.index') }}" class="btn-secondary">← Semua Pesanan</a>
+            <a href="{{ route('catalog.index') }}" class="btn-charcoal">Belanja Lagi</a>
         </div>
-    </div>
-</body>
-</html>
+    </section>
+</x-layouts.public>

@@ -138,6 +138,7 @@ Route::middleware('member.auth')->group(function () {
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout/quote', [CheckoutController::class, 'quote'])->name('checkout.quote');
     Route::post('/checkout/cek-zona', [CheckoutController::class, 'checkZone'])->name('checkout.check-zone');
     Route::post('/checkout/cari-lokasi', [CheckoutController::class, 'searchLocation'])->name('checkout.search-location');
     Route::post('/checkout/reverse-geocode', [CheckoutController::class, 'reverseGeocode'])->name('checkout.reverse-geocode');

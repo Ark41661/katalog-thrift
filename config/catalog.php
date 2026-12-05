@@ -10,6 +10,10 @@ return [
     'store_lng'     => env('STORE_LNG', '106.8698'),
     'store_city'    => env('STORE_CITY', 'Cempaka Putih, Jakarta Pusat'),
     'whatsapp_number' => env('WHATSAPP_NUMBER', '6281234567890'),
+    'bank_name'     => env('BANK_NAME', 'BCA'),
+    'bank_account'  => env('BANK_ACCOUNT', '1234567890'),
+    'bank_holder'   => env('BANK_HOLDER', 'Katalog Thrift'),
+    'item_weight_grams' => (int) env('ITEM_WEIGHT_GRAMS', 500),
     'catalog_season' => env('CATALOG_SEASON', 'FALL WINTER 2026'),
     'catalog_title' => env('CATALOG_TITLE', 'THRIFT LOOKBOOK'),
 

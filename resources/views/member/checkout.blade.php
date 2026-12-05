@@ -1,475 +1,902 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout - {{ $storeName }}</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#f5f5f5;color:#1a1a1a}
-        .header{background:#fff;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:100}
-        .h-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;height:56px;padding:0 16px}
-        .h-brand{font-size:16px;font-weight:800;letter-spacing:1px;text-decoration:none;color:#1a1a1a}
-        .h-nav{margin-left:auto;display:flex;gap:12px}
-        .h-nav a{font-size:13px;font-weight:600;color:#666;text-decoration:none}
-        .h-nav a:hover{color:#dc2626}
-        .container{max-width:1100px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
-        @media(max-width:860px){.container{grid-template-columns:1fr}}
-        .main-panel,.side-panel{display:flex;flex-direction:column;gap:14px}
-        .card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:18px}
-        .card-title{font-size:14px;font-weight:800;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:6px}
-        .card-title .step{background:#dc2626;color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-right:4px}
-        label{display:block;font-size:12px;font-weight:700;color:#444;margin-bottom:4px;margin-top:10px}
-        label:first-of-type{margin-top:0}
-        input[type=text],input[type=tel],input[type=number],textarea,select{width:100%;padding:9px 12px;border:1px solid #d9d9d9;border-radius:7px;font-size:14px;font-family:inherit;background:#fff;color:#1a1a1a;transition:border .15s,box-shadow .15s}
-        input:focus,textarea:focus,select:focus{outline:0;border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.12)}
-        textarea{resize:vertical;min-height:65px}
-        .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;border:0;cursor:pointer;width:100%;transition:all .15s}
-        .btn-primary{background:#dc2626;color:#fff}
-        .btn-primary:hover{background:#b91c1c}
-        .btn-primary:disabled{opacity:.5;cursor:not-allowed}
-        .item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
-        .item:last-child{border-bottom:0;padding-bottom:0}
-        .item img{width:50px;height:63px;object-fit:cover;border-radius:6px;flex-shrink:0}
-        .item .i-info{flex:1;min-width:0}
-        .item .i-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .item .i-meta{color:#888;font-size:11px;margin-top:2px}
-        .item .i-price{font-weight:700;color:#dc2626;white-space:nowrap}
-        .s-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;color:#555}
-        .s-row.s-total{font-size:16px;font-weight:900;color:#1a1a1a;border-top:1px solid #e5e5e5;padding-top:10px;margin-top:10px}
-        .addr-card{display:flex;gap:10px;padding:11px 13px;border:1.5px solid #e5e5e5;border-radius:8px;cursor:pointer;font-size:13px;transition:all .12s;background:#fafafa;margin-bottom:6px}
-        .addr-card.selected{border-color:#dc2626;background:#fff}
-        .addr-card .ac-radio{width:16px;height:16px;border:2px solid #ccc;border-radius:50%;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center}
-        .addr-card.selected .ac-radio{border-color:#dc2626}
-        .addr-card.selected .ac-radio::after{content:'';width:8px;height:8px;background:#dc2626;border-radius:50%}
-        .addr-card .ac-name{font-weight:700;font-size:13px}
-        .addr-card .ac-detail{color:#777;font-size:11px;margin-top:1px}
-        .payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-        .pay-card{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid #e5e5e5;border-radius:8px;cursor:pointer;font-size:13px;transition:all .12s;background:#fafafa}
-        .pay-card.selected{border-color:#dc2626;background:#fff}
-        .pay-card .pc-icon{font-size:22px}
-        .pay-card .pc-label{font-weight:700;font-size:13px}
-        .pay-card .pc-desc{font-size:10px;color:#888}
-        .pay-card.disabled{opacity:.5;cursor:not-allowed}
-        .info-box{padding:11px 13px;border-radius:8px;font-size:12px;line-height:1.6;margin-top:8px}
-        .info-box.info{background:#f0f7ff;border:1px solid #cce5ff;color:#004085}
-        .info-box.success{background:#e8f5e9;border:1px solid #c8e6c9;color:#2e7d32}
-        .info-box.warn{background:#fff8e1;border:1px solid #ffe082;color:#795548}
-        .zone-tag{display:inline-block;padding:3px 7px;border-radius:4px;font-size:10px;font-weight:700}
-        .zone-tag.pusat{background:#e8f5e9;color:#2e7d32}
-        .zone-tag.jabodetabek{background:#e3f2fd;color:#1565c0}
-        .zone-tag.jawa{background:#fff8e1;color:#f57f17}
-        .zone-tag.luar_pulau{background:#fbe9e7;color:#bf360c}
-        .cod-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;margin-left:4px}
-        .cod-badge.available{background:#e8f5e9;color:#2e7d32}
-        .cod-badge.unavailable{background:#fbe9e7;color:#bf360c}
-        .map-wrap{border-radius:7px;overflow:hidden;border:1px solid #e5e5e5;margin-top:8px}
-        #map{height:240px}
-        .search-bar{display:flex;gap:6px;margin-bottom:6px;position:relative}
-        .search-bar input{flex:1}
-        .search-bar button{padding:9px 14px;border:1px solid #d9d9d9;border-radius:7px;background:#f5f5f5;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
-        .search-bar button:hover{background:#e5e5e5}
-        .sg-box{position:absolute;top:100%;left:0;right:80px;background:#fff;border:1px solid #e5e5e5;border-radius:7px;box-shadow:0 4px 12px rgba(0,0,0,.1);z-index:999;max-height:200px;overflow-y:auto;display:none}
-        .sg-item{padding:10px 12px;font-size:12px;border-bottom:1px solid #f0f0f0;cursor:pointer}
-        .sg-item:hover{background:#f9f9f9}
-        .loc-result{background:#e8f5e9;border:1px solid #c8e6c9;border-radius:7px;padding:8px 11px;font-size:12px;color:#2e7d32;margin-top:6px;display:none}
-        .bank-card{border:1px solid #e5e5e5;border-radius:8px;padding:14px;margin-top:8px;background:#fafafa}
-        .bank-card .bc-row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
-        .bank-card .bc-row .bc-lb{color:#888}
-        .courier-opt{margin-top:6px}
-        .courier-opt label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e5e5e5;border-radius:8px;cursor:pointer;font-size:13px;margin-top:0;font-weight:400;color:#1a1a1a}
-        .courier-opt label.selected{border-color:#dc2626}
-        .courier-opt input[type=radio]{accent-color:#dc2626;width:15px;height:15px;flex-shrink:0}
-        .courier-opt .co-name{font-weight:700}
-        .courier-opt .co-desc{font-size:11px;color:#888}
-        .hidden{display:none!important}
-        .flex{display:flex;align-items:center;gap:6px;margin-top:6px}
-        .exp-field{margin-top:8px;padding:10px;background:#fafafa;border-radius:7px;border:1px solid #e5e5e5}
-        .exp-field label{margin-top:0;margin-bottom:8px;}
-        .srv-label{display:block;padding:10px;border:1px solid #e5e5e5;border-radius:7px;margin-bottom:6px;cursor:pointer;background:#fff;font-size:13px;margin-top:0}
-        .srv-label:hover{border-color:#ccc}
-        .srv-label.selected{border-color:#dc2626;background:#fef2f2}
-        .srv-row{display:flex;justify-content:space-between;align-items:center}
-        .dist-display{font-size:13px;font-weight:700;color:#dc2626;margin-top:4px}
-        .load{display:none;font-size:12px;color:#888;margin-top:6px}
-        .sticky-total{display:none}@media(max-width:860px){.sticky-total{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e5e5;padding:10px 16px;z-index:200;align-items:center;justify-content:space-between;gap:10px}.sticky-total .st-val{font-size:16px;font-weight:900}.sticky-total .btn{width:auto;padding:10px 20px;font-size:13px}body{padding-bottom:60px}}
-    </style>
-    @include('partials.editorial-theme-bridge')
-</head>
-<body>
-<div class="header">
-    <div class="h-inner">
-        <a href="{{ route('catalog.index') }}" class="h-brand">{{ $storeName }}</a>
-        <nav class="h-nav">
-            <a href="{{ route('cart.index') }}">← Kembali</a>
-        </nav>
-    </div>
-</div>
+@php
+    $firstAddr = $addresses->first();
+    $defaultProvince = old('province', $firstAddr?->province ?? '');
+    $defaultCity = old('city', $firstAddr?->city ?? '');
+    $addressesPayload = $addresses->map(fn($a) => [
+        'id'          => $a->id,
+        'label'       => $a->label,
+        'recipient'   => $a->recipient,
+        'phone'       => $a->phone,
+        'street'      => $a->street,
+        'city'        => $a->city,
+        'province'    => $a->province,
+        'postal_code' => $a->postal_code,
+    ])->values();
+@endphp
+<x-layouts.public title="Checkout" :store-name="$storeName">
+    @push('head')
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <style>
+            #map { height: 260px; z-index: 1; }
+            .leaflet-container { font-family: inherit; }
+        </style>
+    @endpush
 
-<div class="container">
-
-{{-- MAIN --}}
-<div class="main-panel">
-
-@if(session('error'))
-    <div style="background:#fef2f2;color:#991b1b;padding:12px 14px;border-radius:8px;font-size:13px;border:1px solid #fecaca">{{ session('error') }}</div>
-@endif
-
-<form method="POST" action="{{ route('checkout.store') }}" id="co-form">
-@csrf
-
-{{-- 1. ALAMAT --}}
-<div class="card">
-    <div class="card-title"><span class="step">1</span> Alamat Pengiriman</div>
-
-    {{-- Saved addresses --}}
-    @if($addresses->isNotEmpty())
-        @foreach($addresses as $addr)
-        <div class="addr-card {{ $loop->first ? 'selected' : '' }}" onclick="pickAddr(this, {{ $addr->id }})">
-            <div class="ac-radio"></div>
+    <section class="container-editorial py-6 pb-24 lg:py-10 lg:pb-12">
+        {{-- Breadcrumb / Header --}}
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <div class="ac-name">{{ $addr->label }} · {{ $addr->recipient }}</div>
-                <div class="ac-detail">{{ $addr->street }}, {{ $addr->city }}, {{ $addr->province }} {{ $addr->postal_code }} · {{ $addr->phone }}</div>
+                <a href="{{ route('cart.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink">
+                    ← Kembali ke Keranjang
+                </a>
+                <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Checkout Pesanan</h1>
+            </div>
+            <div class="text-xs font-semibold text-ink-muted">
+                Total Berat: <span class="font-bold text-ink">{{ number_format($totalWeightGrams / 1000, 1, ',', '.') }} kg</span>
+                ({{ $cartItems->sum('quantity') }} item)
             </div>
         </div>
-        @endforeach
-    @endif
 
-    {{-- Cari lokasi --}}
-    <label>Pilih Lokasi Pengiriman (Otomatis Isi Alamat)</label>
-    <div class="search-bar">
-        <input type="text" id="map-search" placeholder="Ketik nama jalan / daerah..." oninput="suggestMap()" onkeydown="if(event.key==='Enter'){event.preventDefault();searchMap()}">
-        <button type="button" onclick="searchMap()">Cari</button>
-        <div class="sg-box" id="sg-box"></div>
-    </div>
-    <div class="map-wrap"><div id="map"></div></div>
-
-    <input type="hidden" name="delivery_lat" id="f-lat">
-    <input type="hidden" name="delivery_lng" id="f-lng">
-    <div class="loc-result" id="loc-result">✅ Lokasi dipilih</div>
-
-    {{-- Form --}}
-    <label>Nama Penerima</label>
-    <input type="text" name="recipient" id="f-recipient" value="{{ old('recipient', $addresses->first()?->recipient ?? auth()->user()->name) }}" required>
-    
-    <label>No. HP</label>
-    <input type="tel" name="phone" value="{{ old('phone', $addresses->first()?->phone ?? auth()->user()->phone) }}" required>
-
-    <div id="manual-address-group">
-        <div class="row2">
-            <div><label>Kode Pos</label><input type="text" name="postal_code" id="f-postal" value="{{ old('postal_code', $addresses->first()?->postal_code ?? '') }}" required></div>
-            <div><label>Provinsi</label><input type="text" name="province" id="f-province" value="{{ old('province', $addresses->first()?->province ?? '') }}" required></div>
-        </div>
-
-        <label>Alamat Lengkap</label>
-        <textarea name="address" id="f-address" required>{{ old('address', $addresses->first()?->street ?? '') }}</textarea>
-
-        <label>Kota (Penting untuk Ongkir)</label>
-        <input type="text" name="city" id="f-city" value="{{ old('city', $addresses->first()?->city ?? '') }}" required onchange="onCityChange()">
-    </div>
-
-    <label>Catatan (opsional)</label>
-    <textarea name="notes" placeholder="Catatan untuk penjual...">{{ old('notes') }}</textarea>
-</div>
-
-{{-- 2. PENGIRIMAN --}}
-<div class="card">
-    <div class="card-title"><span class="step">2</span> Pengiriman</div>
-
-    <div class="info-box info" id="zone-box">
-        <div><strong>📍 Zona & Jarak</strong></div>
-        <div id="zone-text">Pilih lokasi di peta untuk cek ongkir.</div>
-    </div>
-    <div class="load" id="load">🔄 Mengecek...</div>
-
-    <div class="courier-opt">
-        <label id="l-toko" class="selected">
-            <input type="radio" name="courier_type" value="toko" checked onchange="toggleCourier()">
-            <div><div class="co-name">🏍 Kurir Toko</div><div class="co-desc">Armada motor — dihitung per km</div></div>
-        </label>
-        <label id="l-ekspedisi">
-            <input type="radio" name="courier_type" value="ekspedisi" onchange="toggleCourier()">
-            <div><div class="co-name">🚚 Ekspedisi</div><div class="co-desc">JNE / J&T / SiCepat — untuk jarak jauh</div></div>
-        </label>
-    </div>
-
-    <div id="toko-section">
-        <div class="dist-display" id="dist-text">—</div>
-        <input type="hidden" name="distance_km" id="f-dist" value="0">
-        <div style="background:#fafafa;border:1px solid #e5e5e5;border-radius:7px;padding:10px;margin-top:6px;font-size:12px;color:#888;line-height:1.6;">
-            🏍 Tarif: 0–4 km Rp5.000–12.000, km berikut Rp2.500–3.000<br>
-            <span style="font-size:16px;font-weight:900;color:#dc2626;" id="shipping-cost">Rp 0</span>
-        </div>
-    </div>
-
-    <div id="exp-section" class="hidden">
-        <div class="exp-field">
-            <label>Layanan Ekspedisi (RajaOngkir)</label>
-            <div id="exp-services-container">
-                <div style="font-size:12px;color:#888;">Silakan tentukan lokasi / kota Anda terlebih dahulu.</div>
+        {{-- Validation Errors Banner --}}
+        @if($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-accent/30 bg-accent-tint p-4 text-sm text-accent">
+                <p class="font-bold">Periksa kembali data pesanan kamu:</p>
+                <ul class="mt-1.5 list-disc space-y-0.5 pl-5 text-xs">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
             </div>
-            
-            <input type="hidden" name="expedition_courier" id="f-exp-courier">
-            <input type="hidden" name="expedition_service" id="f-exp-service">
-            <input type="hidden" name="expedition_etd" id="f-exp-etd">
-            <input type="hidden" name="expedition_cost" id="exp-cost" value="0">
-        </div>
-    </div>
-</div>
+        @endif
 
-{{-- 3. PEMBAYARAN --}}
-<div class="card">
-    <div class="card-title"><span class="step">3</span> Pembayaran</div>
-
-    <div class="payment-grid">
-        <div class="pay-card selected" onclick="payMethod('transfer')">
-            <div class="pc-icon">🏦</div>
-            <div><div class="pc-label">Transfer Bank</div><div class="pc-desc">BCA / Mandiri / BRI</div></div>
-            <input type="radio" name="payment_method" value="transfer" checked style="display:none">
-        </div>
-        <div class="pay-card" id="pay-cod" onclick="payMethod('cod')">
-            <div class="pc-icon">💵</div>
-            <div><div class="pc-label">COD</div><div class="pc-desc">Bayar pas sampai</div></div>
-            <input type="radio" name="payment_method" value="cod" style="display:none">
-        </div>
-    </div>
-
-    <div id="bank-info" class="bank-card">
-        <div class="bc-row"><span class="bc-lb">Bank</span><strong>BCA</strong></div>
-        <div class="bc-row"><span class="bc-lb">No. Rekening</span><strong style="font-size:16px;letter-spacing:2px;">1234567890</strong></div>
-        <div class="bc-row"><span class="bc-lb">a.n.</span><strong>Katalog Thrift</strong></div>
-        <div style="margin-top:8px;font-size:11px;color:#aaa;border-top:1px solid #e5e5e5;padding-top:8px;">Konfirmasi via WhatsApp setelah transfer</div>
-    </div>
-
-    <div id="cod-info" class="bank-card" style="display:none;border-color:#c8e6c9;">
-        <div style="font-weight:700;color:#2e7d32;">💵 Bayar di Tempat (COD)</div>
-        <div style="font-size:12px;color:#666;margin-top:2px;">Bayar tunai saat kurir tiba. Hanya untuk jarak ≤20 km dari toko.</div>
-    </div>
-</div>
-
-<button type="submit" class="btn btn-primary" id="submit-btn">Buat Pesanan</button>
-</form>
-</div>
-
-{{-- SIDE --}}
-<div class="side-panel">
-    <div class="card">
-        <div class="card-title">🛒 Ringkasan</div>
-        @foreach($cartItems as $item)
-        @php $p = $item->product; $price = $item->variant?->price ?? $p->price; @endphp
-        <div class="item">
-            <img src="{{ $p->image_url }}" alt="">
-            <div class="i-info">
-                <div class="i-name">{{ $p->name }}</div>
-                <div class="i-meta">{{ $item->variant?->size ?? $p->size }} × {{ $item->quantity }}</div>
+        @if($partnerCount > 1)
+            <div role="status" class="mb-6 rounded-xl border border-cobalt/30 bg-cobalt-tint/70 px-4 py-3 text-xs leading-relaxed text-cobalt">
+                <strong>Info Multi-Toko:</strong> Keranjang kamu berisi produk dari <strong>{{ $partnerCount }} toko mitra</strong> berbeda. Saat checkout, sistem otomatis memisahkan menjadi <strong>{{ $partnerCount }} invoice terpisah</strong> agar pelacakan pengiriman & komisi tiap toko akurat.
             </div>
-            <div class="i-price">Rp{{ number_format($price * $item->quantity,0,',','.') }}</div>
-        </div>
-        @endforeach
+        @endif
 
-        <div class="s-row"><span>Subtotal</span><span>Rp{{ number_format($subtotal,0,',','.') }}</span></div>
-        <div class="s-row" id="s-ship"><span>Ongkos Kirim</span><span id="d-ship">Rp0</span></div>
-        <div class="s-row hidden" id="s-exp"><span>Ongkos Ekspedisi</span><span id="d-exp">Rp0</span></div>
-        <div class="s-row s-total"><span>Total</span><span id="d-total">Rp{{ number_format($subtotal,0,',','.') }}</span></div>
-    </div>
-</div>
+        <form method="POST" action="{{ route('checkout.store') }}" id="co-form" class="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+            @csrf
 
-{{-- Mobile sticky total --}}
-<div class="sticky-total">
-    <div><div style="font-size:11px;color:#888">Total</div><div class="st-val" id="st-total">Rp{{ number_format($subtotal,0,',','.') }}</div></div>
-    <button class="btn btn-primary" onclick="document.getElementById('co-form').submit()">Buat Pesanan</button>
-</div>
-</div>
+            {{-- Hidden coordinates & authoritative selection keys --}}
+            <input type="hidden" name="delivery_lat" id="f-lat" value="{{ old('delivery_lat') }}">
+            <input type="hidden" name="delivery_lng" id="f-lng" value="{{ old('delivery_lng') }}">
+            <input type="hidden" name="expedition_courier" id="f-exp-courier" value="{{ old('expedition_courier') }}">
+            <input type="hidden" name="expedition_service" id="f-exp-service" value="{{ old('expedition_service') }}">
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-const subtotal = {{ $subtotal }};
-const slat = {{ $storeLat }}, slng = {{ $storeLng }};
-let map, marker, storeMarker, lastCity = '', sgTimeout;
+            {{-- LEFT COLUMN: STEPS --}}
+            <div class="space-y-6">
 
-function initMap(){
-    map = L.map('map').setView([slat,slng], 13);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM', maxZoom:19}).addTo(map);
-    storeMarker = L.marker([slat,slng], {icon:L.divIcon({className:'',html:'🏪',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindTooltip('Toko',{permanent:true,direction:'top'});
-    map.on('click', e => { placeMarker(e.latlng.lat, e.latlng.lng); revGeo(e.latlng.lat,e.latlng.lng); });
-    
-    document.addEventListener('click', e => {
-        if(!e.target.closest('.search-bar')) document.getElementById('sg-box').style.display='none';
-    });
-}
-
-function placeMarker(lat,lng){
-    if(marker) marker.setLatLng([lat,lng]); else { marker = L.marker([lat,lng],{draggable:true}).addTo(map); marker.on('dragend',()=>{const p=marker.getLatLng();revGeo(p.lat,p.lng);}); }
-    document.getElementById('f-lat').value=lat; document.getElementById('f-lng').value=lng;
-    document.getElementById('loc-result').style.display='block';
-    document.getElementById('manual-address-group').style.display='none';
-    map.setView([lat,lng],Math.max(13,map.getZoom()));
-}
-
-function suggestMap(){
-    const q = document.getElementById('map-search').value.trim();
-    const bx = document.getElementById('sg-box');
-    if(!q || q.length < 3) { bx.style.display='none'; return; }
-    
-    clearTimeout(sgTimeout);
-    sgTimeout = setTimeout(() => {
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=id&limit=5`)
-        .then(r=>r.json()).then(data=>{
-            if(data.length){
-                bx.innerHTML = data.map(d => `<div class="sg-item" onclick="selSg(${d.lat},${d.lon})">${d.display_name}</div>`).join('');
-                bx.style.display='block';
-            }else{
-                bx.style.display='none';
-            }
-        });
-    }, 500);
-}
-
-function selSg(lat, lng){
-    document.getElementById('sg-box').style.display='none';
-    placeMarker(lat, lng);
-    revGeo(lat, lng);
-}
-
-function searchMap(){
-    const q = document.getElementById('map-search').value.trim(); if(!q) return;
-    document.getElementById('load').style.display='block';
-    fetch('{{ route("checkout.search-location") }}', {method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({q})})
-    .then(r=>r.json()).then(d=>{document.getElementById('load').style.display='none'; if(d.lat&&d.lng){placeMarker(d.lat,d.lng);revGeo(d.lat,d.lng);} else alert('Lokasi tidak ditemukan');})
-    .catch(()=>{document.getElementById('load').style.display='none'; alert('Gagal mencari');});
-}
-
-function revGeo(lat,lng){
-    document.getElementById('load').style.display='block';
-    fetch('{{ route("checkout.reverse-geocode") }}', {method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({lat,lng})})
-    .then(r=>r.json()).then(d=>{document.getElementById('load').style.display='none';if(d.city)document.getElementById('f-city').value=d.city; if(d.province)document.getElementById('f-province').value=d.province; if(d.postal_code)document.getElementById('f-postal').value=d.postal_code; if(d.display_name)document.getElementById('f-address').value=d.display_name; if(d.city){document.getElementById('loc-result').textContent='✅ '+d.display_name;onCityChange();}})
-    .catch(()=>{document.getElementById('load').style.display='none';});
-}
-
-function onCityChange(){
-    const city = document.getElementById('f-city').value.trim(); if(!city||city===lastCity) return; lastCity=city;
-    document.getElementById('load').style.display='block';
-    document.getElementById('zone-text').textContent='Mengecek...'; document.getElementById('dist-text').textContent='Menghitung...';
-    
-    // Check Zone & Toko Distance
-    fetch('{{ route("checkout.check-zone") }}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({city})})
-    .then(r=>r.json()).then(d=>{
-        const z=d.zone||{},zn=z.zone||'',lb=z.label||'',km=d.distance_km||0,dr=d.duration||'',codAv=d.cod_available;
-        const zt=document.getElementById('zone-text');
-        let html='<span class="zone-tag '+zn+'">'+lb+'</span>';
-        html+=' · <strong>'+km+' km</strong>'+(dr?' ('+dr+')':'');
-        html+=' · '+(codAv?'<span class="cod-badge available">✅ COD</span>':'<span class="cod-badge unavailable">❌ COD</span>');
-        zt.innerHTML=html;
-        document.getElementById('dist-text').textContent='🏍 '+km+' km'+(dr?' ('+dr+')':'');
-        document.getElementById('f-dist').value=km;
-
-        // courier visibility
-        document.getElementById('l-toko').style.display=(zn==='pusat'||zn==='jabodetabek')?'flex':'none';
-        document.getElementById('l-ekspedisi').style.display=(zn==='jawa'||zn==='luar_pulau'||zn==='jabodetabek')?'flex':'none';
-        if(zn==='jawa'||zn==='luar_pulau'){document.querySelector('#l-ekspedisi input').checked=true;toggleCourier();}
-        else if(zn==='pusat'){document.querySelector('#l-toko input').checked=true;toggleCourier();}
-
-        // cod availability
-        const pc=document.getElementById('pay-cod');
-        if(codAv){pc.classList.remove('disabled');}else{pc.classList.add('disabled');if(document.querySelector('input[name="payment_method"][value="cod"]').checked)payMethod('transfer');}
-        calcTotal();
-    }).catch(()=>{document.getElementById('zone-text').textContent='Gagal cek lokasi';});
-
-    // Cek Ongkir Ekspedisi (RajaOngkir)
-    const ec = document.getElementById('exp-services-container');
-    ec.innerHTML = '<div style="font-size:12px;color:#888;">Mencari layanan RajaOngkir...</div>';
-    
-    fetch('{{ route("checkout.check-shipping-cost") }}', {method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({city})})
-    .then(r=>r.json()).then(res=>{
-        document.getElementById('load').style.display='none';
-        if(!res.success || !res.services || res.services.length === 0){
-            ec.innerHTML = '<div style="font-size:12px;color:#dc2626;">Gagal memuat layanan ekspedisi atau kota tidak didukung.</div>';
-            return;
-        }
-        let html = '';
-        res.services.forEach((s, idx) => {
-            html += `
-            <label class="srv-label ${idx===0?'selected':''}" onclick="selExp(this, ${s.cost}, '${s.courier}', '${s.service}', '${s.etd}')">
-                <div class="srv-row">
-                    <div>
-                        <div style="font-weight:700;text-transform:uppercase;">${s.courier_name} - ${s.service}</div>
-                        <div style="font-size:11px;color:#666;">Estimasi: ${s.etd} hari</div>
+                {{-- STEP 1: ALAMAT PENGIRIMAN --}}
+                <section class="card-surface p-5 sm:p-6">
+                    <div class="mb-4 flex items-center gap-3 border-b border-border pb-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-charcoal text-xs font-extrabold text-white">1</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-ink">Alamat Pengiriman</h2>
+                            <p class="text-xs text-ink-muted">Pilih wilayah Indonesia untuk hitung ongkir otomatis, lalu lengkapi alamat.</p>
+                        </div>
                     </div>
-                    <div style="font-weight:900;color:#dc2626;">Rp${s.cost.toLocaleString('id-ID')}</div>
+
+                    {{-- Saved Addresses --}}
+                    @if($addresses->isNotEmpty())
+                        <div class="mb-5">
+                            <p class="mb-2 text-xs font-bold tracking-wider text-ink-muted uppercase">Alamat Tersimpan</p>
+                            <div class="grid gap-2 sm:grid-cols-2">
+                                @foreach($addresses as $idx => $addr)
+                                    <button
+                                        type="button"
+                                        data-addr-idx="{{ $idx }}"
+                                        onclick="pickAddr(this, {{ $idx }})"
+                                        class="addr-card flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all {{ $loop->first ? 'border-accent bg-accent-tint/40 ring-1 ring-accent/20' : 'border-border bg-canvas hover:border-border-strong' }}"
+                                    >
+                                        <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 {{ $loop->first ? 'border-accent' : 'border-border-strong' }}">
+                                            <span class="addr-dot h-2 w-2 rounded-full {{ $loop->first ? 'bg-accent' : 'bg-transparent' }}"></span>
+                                        </span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block truncate text-xs font-bold text-ink">{{ $addr->label }} · {{ $addr->recipient }}</span>
+                                            <span class="mt-0.5 block line-clamp-2 text-[11px] text-ink-muted">
+                                                {{ $addr->street }}, {{ $addr->city }}, {{ $addr->province }} {{ $addr->postal_code }}
+                                            </span>
+                                            <span class="mt-0.5 block text-[11px] font-medium text-ink-muted">{{ $addr->phone }}</span>
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- Recipient & Phone --}}
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="f-recipient" class="mb-1.5 block text-xs font-bold text-ink">Nama Penerima <span class="text-accent">*</span></label>
+                            <input type="text" name="recipient" id="f-recipient" class="input-editorial" value="{{ old('recipient', $firstAddr?->recipient ?? auth()->user()->name) }}" required>
+                        </div>
+                        <div>
+                            <label for="f-phone" class="mb-1.5 block text-xs font-bold text-ink">No. HP / WhatsApp <span class="text-accent">*</span></label>
+                            <input type="tel" name="phone" id="f-phone" class="input-editorial" placeholder="08xxxxxxxxxx" value="{{ old('phone', $firstAddr?->phone ?? auth()->user()->phone) }}" required>
+                        </div>
+                    </div>
+
+                    {{-- Indonesia Region Dropdowns (Always visible & authoritative) --}}
+                    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label for="f-province" class="mb-1.5 block text-xs font-bold text-ink">Provinsi <span class="text-accent">*</span></label>
+                            <select name="province" id="f-province" class="input-editorial" required onchange="onProvinceChange()">
+                                <option value="">— Pilih Provinsi —</option>
+                                @foreach(array_keys($provinceCityMap) as $prov)
+                                    <option value="{{ $prov }}" @selected($defaultProvince === $prov)>{{ $prov }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="f-city" class="mb-1.5 block text-xs font-bold text-ink">Kota / Kabupaten <span class="text-accent">*</span></label>
+                            <select name="city" id="f-city" class="input-editorial" required onchange="onCitySelected()">
+                                <option value="">— Pilih Kota/Kab —</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="f-postal" class="mb-1.5 block text-xs font-bold text-ink">Kode Pos <span class="text-accent">*</span></label>
+                            <input type="text" name="postal_code" id="f-postal" class="input-editorial" placeholder="Contoh: 10510" maxlength="10" value="{{ old('postal_code', $firstAddr?->postal_code ?? '') }}" required>
+                        </div>
+                    </div>
+
+                    {{-- Detailed Street Address (Always visible — never hidden by map!) --}}
+                    <div class="mt-4">
+                        <label for="f-address" class="mb-1.5 block text-xs font-bold text-ink">Alamat Lengkap (Jalan, No. Rumah, RT/RW, Patokan) <span class="text-accent">*</span></label>
+                        <textarea name="address" id="f-address" rows="3" class="input-editorial" placeholder="Jl. Contoh No. 12, RT 03/RW 05, dekat minimarket..." required>{{ old('address', $firstAddr?->street ?? '') }}</textarea>
+                    </div>
+
+                    {{-- Optional Collapsible Pin Map (Leaflet + Backend-Proxied Geocoder) --}}
+                    <div class="mt-4 rounded-xl border border-border bg-canvas/70">
+                        <button
+                            type="button"
+                            id="map-toggle-btn"
+                            onclick="toggleMapPanel()"
+                            class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-ink hover:bg-surface-muted/60"
+                        >
+                            <span>📍 Tandai Pin di Peta <span class="font-normal text-ink-muted">(Opsional — hitung jarak presisi untuk Kurir Toko / COD)</span></span>
+                            <span id="map-toggle-icon" class="text-ink-muted">Buka ▾</span>
+                        </button>
+
+                        <div id="map-panel" class="hidden border-t border-border p-4">
+                            <div class="relative mb-3 flex flex-wrap gap-2">
+                                <div class="relative min-w-[200px] flex-1">
+                                    <input
+                                        type="text"
+                                        id="map-search"
+                                        class="input-editorial"
+                                        placeholder="Cari nama jalan, kelurahan, atau gedung..."
+                                        oninput="suggestMap()"
+                                        onkeydown="if(event.key==='Enter'){event.preventDefault();searchMap();}"
+                                    >
+                                    <div id="sg-box" class="absolute right-0 left-0 top-full z-[1000] mt-1 hidden max-h-52 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg"></div>
+                                </div>
+                                <button type="button" onclick="searchMap()" class="btn-secondary">Cari</button>
+                                <button type="button" onclick="useMyLocation()" class="btn-secondary" title="Gunakan GPS perangkat">📡 GPS Saya</button>
+                            </div>
+
+                            <div class="overflow-hidden rounded-lg border border-border">
+                                <div id="map"></div>
+                            </div>
+
+                            <div id="loc-result" class="mt-2.5 hidden rounded-lg border border-sage/30 bg-sage-tint/70 px-3 py-2 text-xs text-sage"></div>
+                            <p class="mt-2 text-[11px] text-ink-muted">Klik peta atau geser pin biru untuk mengisi koordinat. Kamu tetap bisa menyunting alamat lengkap di atas.</p>
+                        </div>
+                    </div>
+
+                    {{-- Notes & Save Address --}}
+                    <div class="mt-4">
+                        <label for="f-notes" class="mb-1.5 block text-xs font-bold text-ink">Catatan untuk Penjual <span class="font-normal text-ink-muted">(opsional)</span></label>
+                        <input type="text" name="notes" id="f-notes" class="input-editorial" placeholder="Misal: titip ke satpam / kirim sore hari" value="{{ old('notes') }}">
+                    </div>
+
+                    <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-muted">
+                        <input type="checkbox" name="save_address" value="1" class="h-4 w-4 rounded border-border accent-accent" @checked(old('save_address'))>
+                        <span>Simpan alamat ini ke buku alamat akun saya</span>
+                    </label>
+                </section>
+
+                {{-- STEP 2: PENGIRIMAN --}}
+                <section class="card-surface p-5 sm:p-6">
+                    <div class="mb-4 flex items-center gap-3 border-b border-border pb-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-charcoal text-xs font-extrabold text-white">2</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-ink">Metode Pengiriman</h2>
+                            <p class="text-xs text-ink-muted">Ongkir dihitung otomatis di server berdasarkan wilayah, jarak & berat paket.</p>
+                        </div>
+                    </div>
+
+                    {{-- Zone & Distance Status Box --}}
+                    <div id="zone-box" class="rounded-xl border border-border bg-canvas px-4 py-3 text-xs leading-relaxed text-ink">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold">📍 Zona & Estimasi Jarak</span>
+                            <span id="quote-loading" class="hidden font-semibold text-accent">Menghitung ongkir...</span>
+                        </div>
+                        <div id="zone-text" class="mt-1 text-ink-muted">Pilih Provinsi & Kota/Kabupaten terlebih dahulu untuk melihat pilihan kurir.</div>
+                    </div>
+
+                    {{-- Courier Type Selection --}}
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                        <label id="l-toko" class="hidden cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-surface p-3.5 transition-all hover:border-border-strong">
+                            <input type="radio" name="courier_type" value="toko" class="mt-1 h-4 w-4 accent-accent" onchange="onCourierTypeChange()">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-bold text-ink">🏍 Kurir Toko</span>
+                                <span class="mt-0.5 block text-xs text-ink-muted">Armada motor (≤25 km dari {{ $storeCity }})</span>
+                                <span id="toko-price-badge" class="mt-1.5 inline-block text-sm font-extrabold text-accent tabular-nums">—</span>
+                            </span>
+                        </label>
+
+                        <label id="l-ekspedisi" class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-accent bg-accent-tint/30 p-3.5 transition-all hover:border-border-strong">
+                            <input type="radio" name="courier_type" value="ekspedisi" checked class="mt-1 h-4 w-4 accent-accent" onchange="onCourierTypeChange()">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-bold text-ink">🚚 Ekspedisi Reguler</span>
+                                <span class="mt-0.5 block text-xs text-ink-muted">JNE / J&T / SiCepat ke seluruh Indonesia</span>
+                                <span id="exp-price-badge" class="mt-1.5 inline-block text-sm font-extrabold text-accent tabular-nums">—</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    {{-- Kurir Toko Detail --}}
+                    <div id="toko-section" class="mt-4 hidden rounded-xl border border-border bg-canvas/70 p-4 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="font-bold text-ink">Detail Kurir Toko</p>
+                                <p id="dist-text" class="mt-0.5 text-ink-muted">Jarak belum dihitung</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] text-ink-muted">Ongkir Kurir Toko</p>
+                                <p id="shipping-cost" class="text-lg font-extrabold text-accent tabular-nums">Rp 0</p>
+                            </div>
+                        </div>
+                        <p class="mt-2 border-t border-border pt-2 text-[11px] text-ink-muted">
+                            Tarif resmi: 0–4 km flat Rp7.000, selanjutnya +Rp2.500/km. COD tersedia hingga 20 km.
+                        </p>
+                    </div>
+
+                    {{-- Ekspedisi Services List --}}
+                    <div id="exp-section" class="mt-4 rounded-xl border border-border bg-canvas/70 p-4">
+                        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-ink">Pilih Layanan Ekspedisi</p>
+                            <span id="exp-source-badge" class="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted"></span>
+                        </div>
+                        <div id="exp-services-container" class="space-y-2">
+                            <p class="text-xs text-ink-muted">Pilih Provinsi & Kota/Kabupaten di atas untuk menampilkan tarif ekspedisi.</p>
+                        </div>
+                    </div>
+                </section>
+
+                {{-- STEP 3: PEMBAYARAN --}}
+                <section class="card-surface p-5 sm:p-6">
+                    <div class="mb-4 flex items-center gap-3 border-b border-border pb-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-charcoal text-xs font-extrabold text-white">3</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-ink">Metode Pembayaran</h2>
+                            <p class="text-xs text-ink-muted">Pilih Transfer Bank atau COD (khusus Kurir Toko ≤20 km).</p>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div id="pay-transfer" role="button" tabindex="0" onclick="payMethod('transfer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();payMethod('transfer');}" class="pay-card flex cursor-pointer items-center gap-3 rounded-xl border-2 border-accent bg-accent-tint/30 p-3.5 transition-all">
+                            <span class="text-2xl" aria-hidden="true">🏦</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-bold text-ink">Transfer Bank</p>
+                                <p class="text-xs text-ink-muted">{{ $bankInfo['name'] }} · Semua wilayah</p>
+                            </div>
+                            <input type="radio" name="payment_method" value="transfer" checked class="sr-only">
+                        </div>
+
+                        <div id="pay-cod" role="button" tabindex="0" onclick="payMethod('cod')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();payMethod('cod');}" class="pay-card disabled flex cursor-not-allowed items-center gap-3 rounded-xl border-2 border-border bg-canvas p-3.5 opacity-50 transition-all">
+                            <span class="text-2xl" aria-hidden="true">💵</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-bold text-ink">COD (Bayar di Tempat)</p>
+                                <p id="cod-hint" class="text-xs text-ink-muted">Khusus Kurir Toko ≤20 km</p>
+                            </div>
+                            <input type="radio" name="payment_method" value="cod" class="sr-only">
+                        </div>
+                    </div>
+
+                    <div id="bank-info" class="mt-4 rounded-xl border border-border bg-canvas p-4 text-xs">
+                        <p class="mb-2 font-bold text-ink">Rekening Transfer Resmi</p>
+                        <dl class="space-y-1.5">
+                            <div class="flex justify-between"><dt class="text-ink-muted">Bank</dt><dd class="font-bold text-ink">{{ $bankInfo['name'] }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-ink-muted">No. Rekening</dt><dd class="font-mono text-sm font-extrabold tracking-wider text-ink">{{ $bankInfo['account'] }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-ink-muted">Atas Nama</dt><dd class="font-bold text-ink">{{ $bankInfo['holder'] }}</dd></div>
+                        </dl>
+                        <p class="mt-2.5 border-t border-border pt-2 text-[11px] text-ink-muted">Setelah pesanan dibuat, kamu bisa langsung konfirmasi transfer lewat tombol WhatsApp di halaman detail pesanan.</p>
+                    </div>
+
+                    <div id="cod-info" class="mt-4 hidden rounded-xl border border-sage/30 bg-sage-tint/60 p-4 text-xs text-sage">
+                        <p class="font-bold">💵 Bayar di Tempat (COD) Aktif</p>
+                        <p class="mt-1">Siapkan uang pas saat kurir toko mengantarkan pesanan ke lokasimu.</p>
+                    </div>
+                </section>
+
+                <button type="submit" id="submit-btn" class="btn-primary hidden w-full py-3.5 text-sm lg:inline-flex">
+                    Buat Pesanan Sekarang
+                </button>
+            </div>
+
+            {{-- RIGHT COLUMN: ORDER SUMMARY --}}
+            <aside class="lg:sticky lg:top-20">
+                <div class="card-surface p-5 sm:p-6">
+                    <h2 class="mb-4 border-b border-border pb-3 text-sm font-extrabold tracking-wider text-ink uppercase">
+                        Ringkasan Pesanan
+                    </h2>
+
+                    <div class="space-y-4">
+                        @foreach($partnerGroups as $partnerId => $items)
+                            @php $storeLabel = $items->first()->product->partner->store_name ?? $storeName; @endphp
+                            <div class="space-y-2.5">
+                                <p class="text-[11px] font-bold tracking-wider text-ink-muted uppercase">🏪 {{ $storeLabel }}</p>
+                                @foreach($items as $item)
+                                    @php
+                                        $p = $item->product;
+                                        $unitPrice = (int) ($item->variant?->price ?? $p->price);
+                                    @endphp
+                                    <div class="flex items-start gap-3">
+                                        <img
+                                            src="{{ $p->image_url }}"
+                                            alt="{{ $p->name }}"
+                                            width="52"
+                                            height="64"
+                                            class="h-16 w-13 shrink-0 rounded-lg border border-border bg-surface-muted object-cover"
+                                        >
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-xs font-bold text-ink">{{ $p->name }}</p>
+                                            <p class="mt-0.5 text-[11px] text-ink-muted">{{ $item->variant?->size ?? $p->size }} × {{ $item->quantity }}</p>
+                                            <p class="mt-1 text-xs font-extrabold text-accent tabular-nums">Rp {{ number_format($unitPrice * $item->quantity, 0, ',', '.') }}</p>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-5 space-y-2 border-t border-border pt-4 text-xs">
+                        <div class="flex justify-between text-ink-muted">
+                            <span>Subtotal ({{ $cartItems->sum('quantity') }} item)</span>
+                            <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between text-ink-muted">
+                            <span id="summary-ship-label">Ongkos Kirim</span>
+                            <span id="d-ship-total" class="font-semibold text-ink tabular-nums">Rp 0</span>
+                        </div>
+                        @if($partnerCount > 1)
+                            <p class="text-[11px] text-ink-muted">* Estimasi untuk {{ $partnerCount }} paket toko terpisah.</p>
+                        @endif
+                        <div class="flex items-baseline justify-between border-t border-charcoal pt-3 text-base font-extrabold text-ink">
+                            <span>Total Pembayaran</span>
+                            <span id="d-total" class="text-lg text-accent tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                        </div>
+                    </div>
                 </div>
-            </label>
-            `;
-        });
-        ec.innerHTML = html;
-        if(res.services.length > 0){
-            const first = res.services[0];
-            updateExpVal(first.cost, first.courier, first.service, first.etd);
-        }
-    }).catch(()=>{
-        document.getElementById('load').style.display='none';
-        ec.innerHTML = '<div style="font-size:12px;color:#dc2626;">Terjadi kesalahan saat memuat ekspedisi.</div>';
-    });
-}
+            </aside>
+        </form>
+    </section>
 
-function selExp(el, cost, courier, service, etd){
-    document.querySelectorAll('.srv-label').forEach(e=>e.classList.remove('selected'));
-    el.classList.add('selected');
-    updateExpVal(cost, courier, service, etd);
-}
+    {{-- Mobile Sticky Submit Bar --}}
+    <div class="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+        <div>
+            <p class="text-[11px] font-semibold text-ink-muted">Total Pembayaran</p>
+            <p id="st-total" class="text-base font-extrabold text-accent tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</p>
+        </div>
+        <button type="button" id="mobile-submit-btn" onclick="submitCheckoutForm()" class="btn-primary px-5 py-2.5 text-sm">
+            Buat Pesanan
+        </button>
+    </div>
 
-function updateExpVal(cost, courier, service, etd){
-    document.getElementById('exp-cost').value = cost;
-    document.getElementById('f-exp-courier').value = courier;
-    document.getElementById('f-exp-service').value = service;
-    document.getElementById('f-exp-etd').value = etd;
-    calcTotal();
-}
+    @push('scripts')
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
+            const subtotal = {{ (int) $subtotal }};
+            const partnerCount = {{ (int) $partnerCount }};
+            const storeLat = {{ (float) $storeLat }};
+            const storeLng = {{ (float) $storeLng }};
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            const provinceCityMap = @json($provinceCityMap);
+            const savedAddresses = @json($addressesPayload);
+            const initialProvince = @json($defaultProvince);
+            const initialCity = @json($defaultCity);
 
-function toggleCourier(){
-    const t=document.querySelector('#l-toko input').checked;
-    document.getElementById('toko-section').classList.toggle('hidden',!t);
-    document.getElementById('exp-section').classList.toggle('hidden',t);
-    document.getElementById('s-ship').classList.toggle('hidden',!t);
-    document.getElementById('s-exp').classList.toggle('hidden',t);
-    calcTotal();
-}
+            let map = null;
+            let marker = null;
+            let mapInitialized = false;
+            let sgTimeout = null;
+            let currentQuote = null;
+            let selectedExpCost = 0;
 
-function payMethod(m){
-    document.querySelectorAll('.pay-card').forEach(c=>c.classList.remove('selected'));
-    if(m==='cod'&&document.getElementById('pay-cod').classList.contains('disabled')) return;
-    document.getElementById('pay-'+m).classList.add('selected');
-    document.querySelector('input[name="payment_method"][value="'+m+'"]').checked=true;
-    document.getElementById('bank-info').style.display=m==='transfer'?'block':'none';
-    document.getElementById('cod-info').style.display=m==='cod'?'block':'none';
-}
+            function fmt(n) {
+                return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+            }
 
-function shipCost(km){km=Math.max(0,parseInt(km)||0);return km<=4?7000:7000+(km-4)*2500;}
-function fmt(n){return'Rp'+n.toLocaleString('id-ID')}
+            // 1. Populate Cities Dropdown from Province
+            function populateCities(province, targetCity = '') {
+                const citySelect = document.getElementById('f-city');
+                const cities = provinceCityMap[province] || [];
+                citySelect.innerHTML = '<option value="">— Pilih Kota/Kab —</option>';
 
-function calcTotal(){
-    const t=document.querySelector('#l-toko input').checked;
-    const km=parseInt(document.getElementById('f-dist').value||0);
-    const sc=t?shipCost(km):0;
-    const ec=t?0:parseInt(document.getElementById('exp-cost').value||0);
-    document.getElementById('shipping-cost').textContent=fmt(sc);
-    document.getElementById('d-ship').textContent=fmt(sc);
-    document.getElementById('d-exp').textContent=fmt(ec);
-    const total=subtotal+sc+ec;
-    document.getElementById('d-total').textContent=fmt(total);
-    document.getElementById('st-total').textContent=fmt(total);
-}
+                let matched = false;
+                const needle = (targetCity || '').trim().toLowerCase();
 
-function pickAddr(el,id){
-    document.querySelectorAll('.addr-card').forEach(a=>a.classList.remove('selected'));
-    el.classList.add('selected');
-}
+                cities.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    if (needle && (c.toLowerCase() === needle || c.toLowerCase().includes(needle) || needle.includes(c.toLowerCase().replace(/^(kota|kabupaten)\s+/i, '')))) {
+                        opt.selected = true;
+                        matched = true;
+                    }
+                    citySelect.appendChild(opt);
+                });
 
-document.addEventListener('DOMContentLoaded', () => {
-    initMap();
-    if(document.getElementById('f-city').value) onCityChange();
-});
-calcTotal();
-</script>
-</body>
-</html>
+                // Keep custom city value if saved address or reverse geocode returned a sub-city not in list
+                if (targetCity && !matched) {
+                    const customOpt = document.createElement('option');
+                    customOpt.value = targetCity;
+                    customOpt.textContent = targetCity;
+                    customOpt.selected = true;
+                    citySelect.appendChild(customOpt);
+                }
+            }
+
+            function selectProvinceAndCity(province, city = '') {
+                const provSelect = document.getElementById('f-province');
+                if (province) {
+                    let foundProv = '';
+                    const pLower = province.trim().toLowerCase();
+                    for (const key of Object.keys(provinceCityMap)) {
+                        if (key.toLowerCase() === pLower || pLower.includes(key.toLowerCase())) {
+                            foundProv = key;
+                            break;
+                        }
+                    }
+                    if (!foundProv && pLower.includes('jakarta')) foundProv = 'DKI Jakarta';
+                    if (!foundProv && pLower.includes('yogyakarta')) foundProv = 'DI Yogyakarta';
+
+                    if (foundProv) {
+                        provSelect.value = foundProv;
+                        populateCities(foundProv, city);
+                        return;
+                    }
+                }
+                populateCities(provSelect.value, city);
+            }
+
+            function onProvinceChange() {
+                // Reset pin coords when user manually changes province
+                document.getElementById('f-lat').value = '';
+                document.getElementById('f-lng').value = '';
+                populateCities(document.getElementById('f-province').value);
+                currentQuote = null;
+                selectedExpCost = 0;
+                calcTotal();
+            }
+
+            function onCitySelected() {
+                document.getElementById('f-lat').value = '';
+                document.getElementById('f-lng').value = '';
+                fetchQuote();
+            }
+
+            // 2. Saved Address Picker (FIXED: fills all inputs & recalculates shipping!)
+            function pickAddr(el, idx) {
+                const addr = savedAddresses[idx];
+                if (!addr) return;
+
+                document.querySelectorAll('.addr-card').forEach(card => {
+                    card.classList.remove('border-accent', 'bg-accent-tint/40', 'ring-1', 'ring-accent/20');
+                    card.classList.add('border-border', 'bg-canvas');
+                    const dot = card.querySelector('.addr-dot');
+                    if (dot) { dot.classList.remove('bg-accent'); dot.classList.add('bg-transparent'); }
+                });
+
+                el.classList.remove('border-border', 'bg-canvas');
+                el.classList.add('border-accent', 'bg-accent-tint/40', 'ring-1', 'ring-accent/20');
+                const activeDot = el.querySelector('.addr-dot');
+                if (activeDot) { activeDot.classList.remove('bg-transparent'); activeDot.classList.add('bg-accent'); }
+
+                document.getElementById('f-recipient').value = addr.recipient || '';
+                document.getElementById('f-phone').value = addr.phone || '';
+                document.getElementById('f-postal').value = addr.postal_code || '';
+                document.getElementById('f-address').value = addr.street || '';
+                document.getElementById('f-lat').value = '';
+                document.getElementById('f-lng').value = '';
+
+                selectProvinceAndCity(addr.province || '', addr.city || '');
+                fetchQuote();
+            }
+
+            // 3. Optional Map Panel (Leaflet + Backend Proxy Search + GPS)
+            function toggleMapPanel() {
+                const panel = document.getElementById('map-panel');
+                const icon = document.getElementById('map-toggle-icon');
+                const willOpen = panel.classList.contains('hidden');
+                panel.classList.toggle('hidden');
+                icon.textContent = willOpen ? 'Tutup ▴' : 'Buka ▾';
+
+                if (willOpen) {
+                    if (!mapInitialized) {
+                        initMap();
+                    }
+                    setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+                }
+            }
+
+            function initMap() {
+                mapInitialized = true;
+                map = L.map('map').setView([storeLat, storeLng], 12);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap',
+                    maxZoom: 19,
+                }).addTo(map);
+
+                L.marker([storeLat, storeLng], {
+                    icon: L.divIcon({ className: '', html: '<div style="font-size:20px;line-height:1;">🏪</div>', iconSize: [24, 24], iconAnchor: [12, 12] })
+                }).addTo(map).bindTooltip('Lokasi Toko', { permanent: true, direction: 'top' });
+
+                map.on('click', e => {
+                    placeMarker(e.latlng.lat, e.latlng.lng);
+                    revGeo(e.latlng.lat, e.latlng.lng);
+                });
+
+                document.addEventListener('click', e => {
+                    if (!e.target.closest('#map-panel')) {
+                        document.getElementById('sg-box').classList.add('hidden');
+                    }
+                });
+            }
+
+            function placeMarker(lat, lng) {
+                if (!mapInitialized) initMap();
+                if (marker) {
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    marker.on('dragend', () => {
+                        const p = marker.getLatLng();
+                        revGeo(p.lat, p.lng);
+                    });
+                }
+                document.getElementById('f-lat').value = Number(lat).toFixed(6);
+                document.getElementById('f-lng').value = Number(lng).toFixed(6);
+                map.setView([lat, lng], Math.max(14, map.getZoom()));
+            }
+
+            // Debounced backend-proxied search (never calls public Nominatim directly from browser!)
+            function suggestMap() {
+                const q = document.getElementById('map-search').value.trim();
+                const bx = document.getElementById('sg-box');
+                if (q.length < 3) {
+                    bx.classList.add('hidden');
+                    return;
+                }
+
+                clearTimeout(sgTimeout);
+                sgTimeout = setTimeout(() => {
+                    fetch('{{ route("checkout.search-location") }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ q }),
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        const items = data.results || [];
+                        if (!items.length) {
+                            bx.classList.add('hidden');
+                            return;
+                        }
+                        bx.innerHTML = '';
+                        items.forEach(item => {
+                            const div = document.createElement('button');
+                            div.type = 'button';
+                            div.className = 'block w-full border-b border-border px-3 py-2 text-left text-xs text-ink hover:bg-surface-muted last:border-0';
+                            div.textContent = item.display_name;
+                            div.onclick = () => {
+                                bx.classList.add('hidden');
+                                applyGeocodeResult(item.lat, item.lng, item);
+                            };
+                            bx.appendChild(div);
+                        });
+                        bx.classList.remove('hidden');
+                    })
+                    .catch(() => bx.classList.add('hidden'));
+                }, 450);
+            }
+
+            function searchMap() {
+                const q = document.getElementById('map-search').value.trim();
+                if (!q) return;
+                document.getElementById('quote-loading').classList.remove('hidden');
+                fetch('{{ route("checkout.search-location") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({ q }),
+                })
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('quote-loading').classList.add('hidden');
+                    if (d.lat && d.lng) {
+                        applyGeocodeResult(d.lat, d.lng, d);
+                    } else {
+                        alert('Lokasi tidak ditemukan. Silakan pilih Provinsi & Kota secara manual.');
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('quote-loading').classList.add('hidden');
+                });
+            }
+
+            function useMyLocation() {
+                if (!navigator.geolocation) {
+                    alert('Browser tidak mendukung GPS.');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        placeMarker(pos.coords.latitude, pos.coords.longitude);
+                        revGeo(pos.coords.latitude, pos.coords.longitude);
+                    },
+                    () => alert('Izin lokasi ditolak. Kamu tetap bisa memilih alamat lewat dropdown.')
+                );
+            }
+
+            function revGeo(lat, lng) {
+                document.getElementById('quote-loading').classList.remove('hidden');
+                fetch('{{ route("checkout.reverse-geocode") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({ lat, lng }),
+                })
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('quote-loading').classList.add('hidden');
+                    applyGeocodeResult(lat, lng, d, true);
+                })
+                .catch(() => document.getElementById('quote-loading').classList.add('hidden'));
+            }
+
+            function applyGeocodeResult(lat, lng, d, fromReverse = false) {
+                placeMarker(lat, lng);
+                if (d.province || d.city) {
+                    selectProvinceAndCity(d.province || '', d.city || '');
+                }
+                if (d.postal_code) {
+                    document.getElementById('f-postal').value = d.postal_code;
+                }
+                if (d.display_name) {
+                    const addrEl = document.getElementById('f-address');
+                    if (!addrEl.value.trim() || fromReverse) {
+                        addrEl.value = d.display_name;
+                    }
+                    const locRes = document.getElementById('loc-result');
+                    locRes.textContent = '✅ Pin terpasang: ' + d.display_name;
+                    locRes.classList.remove('hidden');
+                }
+                fetchQuote();
+            }
+
+            // 4. Unified Authoritative Quote Fetch
+            function fetchQuote() {
+                const city = document.getElementById('f-city').value.trim();
+                const province = document.getElementById('f-province').value.trim();
+                if (!city) return;
+
+                const latVal = document.getElementById('f-lat').value;
+                const lngVal = document.getElementById('f-lng').value;
+
+                const payload = { city, province: province || null };
+                if (latVal && lngVal) {
+                    payload.lat = parseFloat(latVal);
+                    payload.lng = parseFloat(lngVal);
+                }
+
+                document.getElementById('quote-loading').classList.remove('hidden');
+
+                fetch('{{ route("checkout.quote") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify(payload),
+                })
+                .then(r => r.json())
+                .then(res => {
+                    document.getElementById('quote-loading').classList.add('hidden');
+                    if (!res.success || !res.quote) return;
+                    renderQuote(res.quote);
+                })
+                .catch(() => {
+                    document.getElementById('quote-loading').classList.add('hidden');
+                    document.getElementById('zone-text').textContent = 'Gagal menghubungi server ongkir. Coba pilih ulang kota.';
+                });
+            }
+
+            function renderQuote(q) {
+                currentQuote = q;
+                const z = q.zone || {};
+                const km = q.distance_km || 0;
+                const dur = q.duration && q.duration !== '-' ? ` (${q.duration})` : '';
+
+                // Zone summary banner
+                const codBadge = q.cod_available
+                    ? '<span class="ml-1 inline-flex rounded-full bg-sage-tint px-2 py-0.5 text-[10px] font-bold text-sage">✅ COD Tersedia</span>'
+                    : '<span class="ml-1 inline-flex rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-ink-muted">Transfer Bank</span>';
+
+                document.getElementById('zone-text').innerHTML =
+                    `<span class="inline-flex rounded-full bg-charcoal px-2.5 py-0.5 text-[10px] font-bold text-white">${z.label || 'Indonesia'}</span>` +
+                    ` · Estimasi jarak <strong>${km} km</strong>${dur} ${codBadge}`;
+
+                // Kurir Toko card
+                const lToko = document.getElementById('l-toko');
+                const tokoRadio = lToko.querySelector('input');
+                const expRadio = document.querySelector('#l-ekspedisi input');
+
+                if (q.toko_available) {
+                    lToko.classList.remove('hidden');
+                    lToko.classList.add('flex');
+                    document.getElementById('toko-price-badge').textContent = fmt(q.toko_shipping.cost);
+                    document.getElementById('shipping-cost').textContent = fmt(q.toko_shipping.cost);
+                    document.getElementById('dist-text').textContent = `🏍 ${km} km${dur} dari toko`;
+                } else {
+                    lToko.classList.add('hidden');
+                    lToko.classList.remove('flex');
+                    if (tokoRadio.checked) {
+                        expRadio.checked = true;
+                    }
+                }
+
+                // Render Expedition options (always guaranteed available)
+                const exp = q.expedition || {};
+                const services = exp.services || [];
+                const container = document.getElementById('exp-services-container');
+                document.getElementById('exp-source-badge').textContent =
+                    (exp.source === 'rajaongkir_v2' ? 'Tarif Live Komerce' : 'Tarif Zona Resmi') +
+                    ` · ${exp.billable_kg || 1} kg`;
+
+                container.innerHTML = '';
+                services.forEach((s, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `srv-item flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-all ${idx === 0 ? 'border-accent bg-surface ring-1 ring-accent/20' : 'border-border bg-surface hover:border-border-strong'}`;
+                    btn.innerHTML = `
+                        <div>
+                            <p class="text-xs font-extrabold text-ink">${s.courier_name} · ${s.service}</p>
+                            <p class="text-[11px] text-ink-muted">${s.description} · Est. ${s.etd}</p>
+                        </div>
+                        <p class="shrink-0 text-sm font-extrabold text-accent tabular-nums">${fmt(s.cost)}</p>
+                    `;
+                    btn.onclick = () => selectExpedition(btn, s);
+                    container.appendChild(btn);
+
+                    if (idx === 0) {
+                        selectedExpCost = s.cost;
+                        document.getElementById('f-exp-courier').value = s.courier;
+                        document.getElementById('f-exp-service').value = s.service;
+                        document.getElementById('exp-price-badge').textContent = 'Mulai ' + fmt(s.cost);
+                    }
+                });
+
+                // Default courier selection
+                if (q.toko_available && q.default_courier === 'toko') {
+                    tokoRadio.checked = true;
+                } else {
+                    expRadio.checked = true;
+                }
+
+                onCourierTypeChange();
+            }
+
+            function selectExpedition(btn, s) {
+                document.querySelectorAll('.srv-item').forEach(el => {
+                    el.classList.remove('border-accent', 'ring-1', 'ring-accent/20');
+                    el.classList.add('border-border');
+                });
+                btn.classList.remove('border-border');
+                btn.classList.add('border-accent', 'ring-1', 'ring-accent/20');
+
+                selectedExpCost = s.cost;
+                document.getElementById('f-exp-courier').value = s.courier;
+                document.getElementById('f-exp-service').value = s.service;
+                calcTotal();
+            }
+
+            function onCourierTypeChange() {
+                const isToko = document.querySelector('#l-toko input').checked && currentQuote?.toko_available;
+                const lToko = document.getElementById('l-toko');
+                const lExp = document.getElementById('l-ekspedisi');
+
+                lToko.classList.toggle('border-accent', isToko);
+                lToko.classList.toggle('bg-accent-tint/30', isToko);
+                lToko.classList.toggle('border-border', !isToko);
+
+                lExp.classList.toggle('border-accent', !isToko);
+                lExp.classList.toggle('bg-accent-tint/30', !isToko);
+                lExp.classList.toggle('border-border', isToko);
+
+                document.getElementById('toko-section').classList.toggle('hidden', !isToko);
+                document.getElementById('exp-section').classList.toggle('hidden', isToko);
+
+                // COD only allowed when Kurir Toko AND distance <= 20 km
+                const codEligible = Boolean(isToko && currentQuote?.cod_available);
+                const codCard = document.getElementById('pay-cod');
+                const codHint = document.getElementById('cod-hint');
+
+                if (codEligible) {
+                    codCard.classList.remove('disabled', 'opacity-50', 'cursor-not-allowed', 'bg-canvas');
+                    codCard.classList.add('cursor-pointer', 'bg-surface');
+                    codHint.textContent = 'Tersedia untuk lokasi kamu (≤20 km)';
+                } else {
+                    codCard.classList.add('disabled', 'opacity-50', 'cursor-not-allowed', 'bg-canvas');
+                    codCard.classList.remove('cursor-pointer', 'bg-surface');
+                    codHint.textContent = isToko ? 'Jarak melebihi batas COD (20 km)' : 'Hanya untuk Kurir Toko ≤20 km';
+                    if (document.querySelector('input[name="payment_method"][value="cod"]').checked) {
+                        payMethod('transfer');
+                    }
+                }
+
+                calcTotal();
+            }
+
+            // 5. Payment Method Switcher (FIXED: both pay-transfer & pay-cod exist!)
+            function payMethod(m) {
+                const target = document.getElementById('pay-' + m);
+                if (!target) return;
+                if (m === 'cod' && target.classList.contains('disabled')) return;
+
+                document.querySelectorAll('.pay-card').forEach(c => {
+                    c.classList.remove('border-accent', 'bg-accent-tint/30');
+                    c.classList.add('border-border');
+                });
+
+                target.classList.remove('border-border');
+                target.classList.add('border-accent', 'bg-accent-tint/30');
+
+                const radio = document.querySelector(`input[name="payment_method"][value="${m}"]`);
+                if (radio) radio.checked = true;
+
+                document.getElementById('bank-info').classList.toggle('hidden', m !== 'transfer');
+                document.getElementById('cod-info').classList.toggle('hidden', m !== 'cod');
+            }
+
+            function calcTotal() {
+                const isToko = document.querySelector('#l-toko input').checked && currentQuote?.toko_available;
+                const unitShip = isToko
+                    ? (currentQuote?.toko_shipping?.cost || 0)
+                    : (selectedExpCost || 0);
+                const totalShip = unitShip * partnerCount;
+                const grandTotal = subtotal + totalShip;
+
+                document.getElementById('summary-ship-label').textContent = isToko
+                    ? (partnerCount > 1 ? `Ongkir Kurir Toko (×${partnerCount} toko)` : 'Ongkir Kurir Toko')
+                    : (partnerCount > 1 ? `Ongkir Ekspedisi (×${partnerCount} toko)` : 'Ongkir Ekspedisi');
+                document.getElementById('d-ship-total').textContent = fmt(totalShip);
+                document.getElementById('d-total').textContent = fmt(grandTotal);
+                document.getElementById('st-total').textContent = fmt(grandTotal);
+            }
+
+            function submitCheckoutForm() {
+                const form = document.getElementById('co-form');
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    form.submit();
+                }
+            }
+
+            document.getElementById('co-form').addEventListener('submit', function () {
+                const btn = document.getElementById('submit-btn');
+                const mBtn = document.getElementById('mobile-submit-btn');
+                if (btn) { btn.disabled = true; btn.textContent = 'Memproses Pesanan...'; }
+                if (mBtn) { mBtn.disabled = true; mBtn.textContent = 'Memproses...'; }
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                if (initialProvince || initialCity) {
+                    selectProvinceAndCity(initialProvince, initialCity);
+                    if (document.getElementById('f-city').value) {
+                        fetchQuote();
+                    }
+                }
+                calcTotal();
+            });
+        </script>
+    @endpush
+</x-layouts.public>

@@ -38,8 +38,14 @@ return [
     ],
 
     'rajaongkir' => [
-        'key' => env('RAJAONGKIR_API_KEY'),
-        'origin_city_id' => '152', // Jakarta Pusat
+        'key'            => env('RAJAONGKIR_API_KEY'),
+        'v2_enabled'     => (bool) env('RAJAONGKIR_V2_ENABLED', false),
+        'base_url'       => env('RAJAONGKIR_BASE_URL', 'https://rajaongkir.komerce.id/api/v1'),
+        'origin_city_id' => env('RAJAONGKIR_ORIGIN_ID', '152'), // Jakarta Pusat
+    ],
+
+    'geoapify' => [
+        'key' => env('GEOAPIFY_API_KEY'),
     ],
 
 ];

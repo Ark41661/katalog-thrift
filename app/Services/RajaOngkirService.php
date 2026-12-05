@@ -1,120 +1,139 @@
 <?php
+
 namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Optional RajaOngkir V2 (Komerce) integration.
+ * Strict 5s timeout & full try/catch — always falls back gracefully to ShippingService regional rates.
+ */
 class RajaOngkirService
 {
-    const BASE_URL = 'https://api.rajaongkir.com/starter';
-    const ORIGIN_CITY_ID = '152'; // Jakarta Pusat
-    const DEFAULT_WEIGHT_GRAMS = 500; // ~500g per clothing item
+    public const DEFAULT_WEIGHT_GRAMS = 500;
 
-    /** Get all cities (cached 24h) */
-    public static function getCities(): array
-    {
-        return Cache::remember('rajaongkir_cities', 86400, function () {
-            $response = Http::withHeaders([
-                'key' => config('services.rajaongkir.key'),
-            ])->get(self::BASE_URL . '/city');
-
-            if ($response->failed()) {
-                Log::error('RajaOngkir: failed to fetch cities', ['status' => $response->status()]);
-                return [];
-            }
-
-            $data = $response->json();
-            return $data['rajaongkir']['results'] ?? [];
-        });
-    }
-
-    /** Find city ID by name (case-insensitive, partial match) */
-    public static function findCityId(string $cityName): ?string
-    {
-        $cities = self::getCities();
-        $needle = strtolower(trim($cityName));
-
-        foreach ($cities as $city) {
-            $cityNameLower = strtolower($city['city_name']);
-            $type = strtolower($city['type'] ?? '');
-            $fullName = $type . ' ' . $cityNameLower;
-
-            if (
-                $cityNameLower === $needle ||
-                $fullName === $needle ||
-                str_contains($cityNameLower, $needle) ||
-                str_contains($fullName, $needle)
-            ) {
-                return (string) $city['city_id'];
-            }
-        }
-
-        return null;
-    }
-
-    /** Get shipping cost from RajaOngkir */
-    public static function getCost(string $destCityId, string $courier, int $weight = self::DEFAULT_WEIGHT_GRAMS): array
-    {
-        $cacheKey = "rajaongkir_cost_{$destCityId}_{$courier}_{$weight}";
-
-        return Cache::remember($cacheKey, 3600, function () use ($destCityId, $courier, $weight) {
-            $response = Http::withHeaders([
-                'key' => config('services.rajaongkir.key'),
-            ])->post(self::BASE_URL . '/cost', [
-                'origin'      => self::ORIGIN_CITY_ID,
-                'destination' => $destCityId,
-                'weight'      => $weight,
-                'courier'     => $courier,
-            ]);
-
-            if ($response->failed()) {
-                Log::error('RajaOngkir: failed to get cost', [
-                    'status' => $response->status(),
-                    'body'   => $response->body(),
-                ]);
-                return [];
-            }
-
-            $data = $response->json();
-            $results = $data['rajaongkir']['results'][0] ?? null;
-
-            if (!$results) return [];
-
-            $services = [];
-            foreach ($results['costs'] ?? [] as $cost) {
-                $value = $cost['cost'][0]['value'] ?? 0;
-                $etd = $cost['cost'][0]['etd'] ?? '';
-                $services[] = [
-                    'service'     => $cost['service'],
-                    'description' => $cost['description'],
-                    'cost'        => (int) $value,
-                    'etd'         => $etd,
-                    'courier'     => $results['code'],
-                    'courier_name'=> $results['name'],
-                ];
-            }
-
-            return $services;
-        });
-    }
-
-    /** Get costs for multiple couriers */
-    public static function getCostsForCouriers(string $destCityId, array $couriers, int $weight = self::DEFAULT_WEIGHT_GRAMS): array
-    {
-        $all = [];
-        foreach ($couriers as $courier) {
-            $services = self::getCost($destCityId, $courier, $weight);
-            $all = array_merge($all, $services);
-        }
-        // Sort by cost ascending
-        usort($all, fn($a, $b) => $a['cost'] <=> $b['cost']);
-        return $all;
-    }
-
-    /** Check if API key is configured */
     public static function isConfigured(): bool
     {
-        return !empty(config('services.rajaongkir.key'));
+        return (bool) config('services.rajaongkir.v2_enabled', false)
+            && !empty(config('services.rajaongkir.key'));
+    }
+
+    private static function baseUrl(): string
+    {
+        return rtrim((string) config('services.rajaongkir.base_url', 'https://rajaongkir.komerce.id/api/v1'), '/');
+    }
+
+    /**
+     * Search destination ID on Komerce RajaOngkir V2.
+     */
+    public static function findDestinationId(string $query): ?string
+    {
+        if (!self::isConfigured()) {
+            return null;
+        }
+
+        $needle = trim($query);
+        if ($needle === '') {
+            return null;
+        }
+
+        $cacheKey = 'rajaongkir_v2_dest_' . md5(strtolower($needle));
+
+        return Cache::remember($cacheKey, 86400 * 7, function () use ($needle) {
+            try {
+                $response = Http::timeout(5)
+                    ->withHeaders(['key' => config('services.rajaongkir.key')])
+                    ->get(self::baseUrl() . '/destination/domestic-destination', [
+                        'search' => $needle,
+                        'limit'  => 5,
+                        'offset' => 0,
+                    ]);
+
+                if ($response->failed()) {
+                    return null;
+                }
+
+                $first = $response->json('data.0');
+                return isset($first['id']) ? (string) $first['id'] : null;
+            } catch (\Throwable $e) {
+                Log::warning('RajaOngkir V2 destination lookup failed', ['error' => $e->getMessage()]);
+                return null;
+            }
+        });
+    }
+
+    /**
+     * Get domestic shipping costs via Komerce RajaOngkir V2.
+     * Returns empty array on any failure so ShippingService falls back cleanly.
+     */
+    public static function getCosts(string $city, ?string $province = null, int $weightGrams = self::DEFAULT_WEIGHT_GRAMS): array
+    {
+        if (!self::isConfigured()) {
+            return [];
+        }
+
+        $destQuery = IndonesiaRegionService::stripCityPrefix($city);
+        $destId = self::findDestinationId($destQuery);
+        if (!$destId && $province) {
+            $destId = self::findDestinationId($province);
+        }
+        if (!$destId) {
+            return [];
+        }
+
+        $originId = (string) config('services.rajaongkir.origin_city_id', '152');
+        $weight = max(100, $weightGrams);
+        $cacheKey = "rajaongkir_v2_cost_{$originId}_{$destId}_{$weight}";
+
+        return Cache::remember($cacheKey, 3600, function () use ($originId, $destId, $weight) {
+            try {
+                $response = Http::timeout(5)
+                    ->asForm()
+                    ->withHeaders(['key' => config('services.rajaongkir.key')])
+                    ->post(self::baseUrl() . '/calculate/domestic-cost', [
+                        'origin'      => $originId,
+                        'destination' => $destId,
+                        'weight'      => $weight,
+                        'courier'     => 'jne:jnt:sicepat:pos',
+                    ]);
+
+                if ($response->failed()) {
+                    return [];
+                }
+
+                $rows = $response->json('data') ?? [];
+                if (!is_array($rows) || empty($rows)) {
+                    return [];
+                }
+
+                $services = [];
+                foreach ($rows as $row) {
+                    $cost = (int) ($row['cost'] ?? 0);
+                    if ($cost <= 0) {
+                        continue;
+                    }
+                    $code = strtolower((string) ($row['code'] ?? 'ekspedisi'));
+                    $serviceCode = (string) ($row['service'] ?? 'REG');
+                    $services[] = [
+                        'key'          => "{$code}_{$serviceCode}",
+                        'courier'      => $code,
+                        'courier_name' => (string) ($row['name'] ?? strtoupper($code)),
+                        'service'      => $serviceCode,
+                        'description'  => (string) ($row['description'] ?? 'Pengiriman Reguler'),
+                        'cost'         => $cost,
+                        'etd'          => (string) ($row['etd'] ?? '2-4 hari'),
+                        'source'       => 'rajaongkir_v2',
+                    ];
+                }
+
+                usort($services, fn($a, $b) => $a['cost'] <=> $b['cost']);
+                return array_slice($services, 0, 6);
+            } catch (\Throwable $e) {
+                Log::warning('RajaOngkir V2 cost lookup failed', ['error' => $e->getMessage()]);
+                return [];
+            }
+        });
     }
 }
