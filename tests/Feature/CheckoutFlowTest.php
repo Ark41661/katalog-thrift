@@ -81,6 +81,20 @@ class CheckoutFlowTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_partner_and_admin_accounts_can_access_cart_and_checkout_without_403(): void
+    {
+        [$partnerUser] = $this->createPartnerWithUser('Toko Test');
+        $adminUser = User::factory()->create(['role' => 'admin']);
+        $product = $this->createProduct();
+
+        Cart::create(['user_id' => $partnerUser->id, 'product_id' => $product->id, 'quantity' => 1]);
+        Cart::create(['user_id' => $adminUser->id, 'product_id' => $product->id, 'quantity' => 1]);
+
+        $this->actingAs($partnerUser)->get(route('cart.index'))->assertOk();
+        $this->actingAs($partnerUser)->get(route('checkout.index'))->assertOk();
+        $this->actingAs($adminUser)->get(route('checkout.index'))->assertOk();
+    }
+
     public function test_zone_detection_handles_nominatim_and_kota_prefixes(): void
     {
         $this->assertSame('pusat', ShippingService::getZone('Jakarta Pusat', 'DKI Jakarta')['zone']);

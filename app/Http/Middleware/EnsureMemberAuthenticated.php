@@ -15,7 +15,7 @@ class EnsureMemberAuthenticated
                 ->with('intended', $request->url());
         }
 
-        if (! auth()->user()->isMember()) {
+        if (! in_array(auth()->user()->role, ['member', 'partner', 'admin'], true)) {
             abort(403, 'Akses khusus member.');
         }
 
