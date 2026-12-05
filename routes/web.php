@@ -28,6 +28,7 @@ use App\Http\Controllers\Member\ReportController;
 use App\Http\Controllers\Member\FollowerController;
 use App\Http\Controllers\Member\QuestionController;
 use App\Http\Controllers\Member\NotificationController as MemberNotificationController;
+use App\Http\Controllers\Member\AddressController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\BadgeController;
 use App\Http\Controllers\Member\CartController;
@@ -122,9 +123,13 @@ Route::middleware('member.auth')->group(function () {
     Route::post('/notifikasi/{id}/read', [MemberNotificationController::class, 'markRead'])->name('member.notification.read');
     Route::post('/notifikasi/read-all', [MemberNotificationController::class, 'markAllRead'])->name('member.notifications.read-all');
 
-    // Profile
+    // Profile & Address Book
     Route::get('/profil', [ProfileController::class, 'edit'])->name('member.profile');
     Route::put('/profil', [ProfileController::class, 'update'])->name('member.profile.update');
+    Route::post('/profil/alamat', [AddressController::class, 'store'])->name('member.addresses.store');
+    Route::put('/profil/alamat/{address}', [AddressController::class, 'update'])->name('member.addresses.update');
+    Route::delete('/profil/alamat/{address}', [AddressController::class, 'destroy'])->name('member.addresses.destroy');
+    Route::put('/profil/alamat/{address}/default', [AddressController::class, 'setDefault'])->name('member.addresses.default');
 
     // Badges
     Route::get('/badges', [BadgeController::class, 'index'])->name('member.badges');
@@ -147,6 +152,9 @@ Route::middleware('member.auth')->group(function () {
     // Orders
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/payment-proof', [OrderController::class, 'uploadPaymentProof'])->name('orders.payment-proof');
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/confirm-received', [OrderController::class, 'confirmReceived'])->name('orders.confirm-received');
 
     // Restock Alerts
     Route::get('/restock-alerts', [\App\Http\Controllers\Member\RestockAlertController::class, 'index'])->name('member.restock-alerts');
@@ -206,6 +214,7 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::get('/pesanan', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'index'])->name('orders.index');
         Route::get('/pesanan/{order}', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'show'])->name('orders.show');
         Route::put('/pesanan/{order}/status', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'updateStatus'])->name('orders.update-status');
+        Route::post('/pesanan/{order}/batal', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'cancel'])->name('orders.cancel');
 
         // Questions from members
         Route::get('/pertanyaan', [PartnerQuestionController::class, 'index'])->name('questions.index');

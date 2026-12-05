@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\IndonesiaRegionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -114,16 +115,20 @@ class ProfileController extends Controller
 
         $totalQuests = count($quests);
         $doneQuests = count(array_filter($quests, fn($q) => $q['done']));
+        $addresses = $user->addresses()->orderByDesc('is_default')->latest()->get();
 
         return view('member.profile', [
-            'user'         => $user,
-            'badges'       => $badges,
-            'logs'         => $logs,
-            'quests'       => $quests,
-            'totalQuests'  => $totalQuests,
-            'doneQuests'   => $doneQuests,
-            'recentOrders' => $recentOrders,
-            'storeName'    => config('catalog.store_name'),
+            'user'            => $user,
+            'badges'          => $badges,
+            'logs'            => $logs,
+            'quests'          => $quests,
+            'totalQuests'     => $totalQuests,
+            'doneQuests'      => $doneQuests,
+            'recentOrders'    => $recentOrders,
+            'addresses'       => $addresses,
+            'provinceCityMap' => IndonesiaRegionService::provinceCityMap(),
+            'activeTab'       => request()->get('tab', 'profile'),
+            'storeName'       => config('catalog.store_name'),
         ]);
     }
 

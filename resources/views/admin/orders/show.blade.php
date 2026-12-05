@@ -59,7 +59,26 @@
                 </ol>
             @else
                 <div class="rounded-xl border border-accent/25 bg-accent-tint px-4 py-3 text-xs font-semibold text-accent">
-                    ❌ Pesanan ini telah dibatalkan.
+                    ❌ Pesanan ini telah dibatalkan.@if($order->cancel_reason) Alasan: {{ $order->cancel_reason }}@endif
+                </div>
+            @endif
+
+            @if($order->payment_proof_path)
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage/30 bg-sage-tint/50 p-3.5 text-xs">
+                    <div>
+                        <p class="font-bold text-sage">💳 Bukti Transfer Pembeli Tersedia</p>
+                        @if($order->payment_proof_uploaded_at)
+                            <p class="text-ink-muted">Diunggah {{ $order->payment_proof_uploaded_at->format('d M Y, H:i') }}</p>
+                        @endif
+                    </div>
+                    <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">Lihat Bukti →</a>
+                </div>
+            @endif
+
+            @if($order->tracking_number)
+                <div class="mt-3 rounded-xl border border-cobalt/30 bg-cobalt-tint/50 px-4 py-3 text-xs text-cobalt">
+                    📦 <strong>Nomor Resi:</strong> <span class="font-mono font-extrabold">{{ $order->tracking_number }}</span>
+                    @if($order->shipped_at) · Dikirim {{ $order->shipped_at->format('d M Y, H:i') }} @endif
                 </div>
             @endif
 

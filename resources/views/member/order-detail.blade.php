@@ -33,12 +33,23 @@
     );
     $waUrl = "https://wa.me/{$waNumber}?text={$waMessage}";
     $itemsSubtotal = $order->items->sum('subtotal');
+    $isProofPdf = $order->payment_proof_path && str_ends_with(strtolower($order->payment_proof_path), '.pdf');
 @endphp
 <x-layouts.public :title="'Pesanan #' . $order->order_number" :store-name="$storeName">
     <section class="container-editorial max-w-3xl py-8 lg:py-10">
         <a href="{{ route('orders.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink">
             ← Kembali ke Semua Pesanan
         </a>
+
+        @if($errors->any())
+            <div role="alert" class="mt-4 rounded-xl border border-accent/30 bg-accent-tint p-4 text-xs text-accent">
+                <ul class="list-disc space-y-0.5 pl-4">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         {{-- Header --}}
         <div class="card-surface mt-4 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
@@ -52,8 +63,19 @@
             </span>
         </div>
 
-        {{-- Timeline --}}
-        @if($order->status !== 'cancelled')
+        {{-- Cancelled Notice --}}
+        @if($order->status === 'cancelled')
+            <div class="mt-4 rounded-xl border border-accent/30 bg-accent-tint p-5 text-sm text-accent">
+                <p class="font-extrabold">❌ Pesanan Dibatalkan</p>
+                @if($order->cancel_reason)
+                    <p class="mt-1 text-xs">Alasan: {{ $order->cancel_reason }}</p>
+                @endif
+                @if($order->cancelled_at)
+                    <p class="mt-1 text-[11px] opacity-80">Dibatalkan pada {{ $order->cancelled_at->format('d M Y, H:i') }}</p>
+                @endif
+            </div>
+        @else
+            {{-- Timeline --}}
             <div class="card-surface mt-4 p-5 sm:p-6">
                 <ol class="grid grid-cols-5 gap-2">
                     @foreach($steps as $key => $step)
@@ -72,10 +94,38 @@
                         </li>
                     @endforeach
                 </ol>
+
+                {{-- Buyer Confirm Received CTA when Shipped --}}
+                @if($order->status === 'shipped')
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                        <p class="text-xs text-ink-muted">Paket sudah sampai di alamatmu dalam kondisi baik?</p>
+                        <form method="POST" action="{{ route('orders.confirm-received', $order) }}">
+                            @csrf
+                            <button type="submit" class="btn-sage py-2.5 text-xs">✓ Pesanan Diterima</button>
+                        </form>
+                    </div>
+                @endif
             </div>
         @endif
 
-        {{-- Conditional Payment Info (Transfer vs COD) --}}
+        {{-- Tracking Number Card --}}
+        @if($order->tracking_number)
+            <div class="card-surface mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-cobalt p-4 sm:p-5">
+                <div>
+                    <p class="text-[11px] font-bold tracking-wider text-ink-muted uppercase">📦 Nomor Resi Pengiriman</p>
+                    <p id="tracking-code" class="mt-0.5 font-mono text-base font-extrabold tracking-wider text-ink">{{ $order->tracking_number }}</p>
+                    <p class="mt-0.5 text-xs text-ink-muted">
+                        {{ $order->courier_type === 'ekspedisi' ? strtoupper($order->expedition_courier ?? 'Ekspedisi') . ' ' . strtoupper($order->expedition_service ?? '') : 'Kurir Toko' }}
+                        @if($order->shipped_at) · Dikirim {{ $order->shipped_at->format('d M Y, H:i') }} @endif
+                    </p>
+                </div>
+                <button type="button" onclick="copyTracking()" id="copy-resi-btn" class="btn-secondary text-xs">
+                    📋 Salin Resi
+                </button>
+            </div>
+        @endif
+
+        {{-- Conditional Payment Info (Transfer + Proof Upload vs COD) --}}
         @if($order->status === 'pending')
             @if($order->payment_method === 'cod')
                 <div class="mt-4 rounded-xl border border-sage/30 bg-sage-tint/70 p-5 text-sm text-sage">
@@ -94,11 +144,57 @@
                         <div class="flex justify-between"><dt class="text-amber-800">Atas Nama</dt><dd class="font-bold">{{ $bankHolder }}</dd></div>
                         <div class="flex justify-between border-t border-amber-200 pt-2"><dt class="text-amber-800">Total Transfer</dt><dd class="text-base font-extrabold text-accent tabular-nums">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</dd></div>
                     </dl>
-                    <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="btn-sage mt-4 w-full py-2.5 text-xs sm:w-auto">
-                        💬 Konfirmasi Transfer via WhatsApp
-                    </a>
+
+                    {{-- Upload Bukti Transfer --}}
+                    <div class="mt-4 rounded-lg border border-amber-200 bg-white p-4">
+                        <p class="text-xs font-extrabold text-ink">Unggah Bukti Transfer</p>
+                        @if($order->payment_proof_path)
+                            <div class="mt-2.5 flex flex-wrap items-center gap-3 rounded-lg border border-sage/30 bg-sage-tint/50 p-3 text-xs text-sage">
+                                <span class="font-bold">✅ Bukti transfer sudah diunggah</span>
+                                @if($order->payment_proof_uploaded_at)
+                                    <span>({{ $order->payment_proof_uploaded_at->format('d M Y, H:i') }})</span>
+                                @endif
+                                <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="ml-auto font-bold underline">
+                                    {{ $isProofPdf ? 'Buka PDF' : 'Lihat Foto' }} →
+                                </a>
+                            </div>
+                        @endif
+
+                        <form method="POST" action="{{ route('orders.payment-proof', $order) }}" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2.5">
+                            @csrf
+                            <input
+                                type="file"
+                                name="payment_proof"
+                                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                required
+                                class="block flex-1 text-xs text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-charcoal file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-charcoal-soft"
+                            >
+                            <button type="submit" class="btn-primary py-2 text-xs">
+                                {{ $order->payment_proof_path ? 'Ganti Bukti' : 'Upload Bukti' }}
+                            </button>
+                        </form>
+                        <p class="mt-1.5 text-[11px] text-ink-muted">Format JPG, PNG, WEBP, atau PDF (maks. 4 MB).</p>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="btn-sage py-2 text-xs">
+                            💬 Konfirmasi Transfer via WhatsApp
+                        </a>
+                    </div>
                 </div>
             @endif
+        @elseif($order->payment_proof_path)
+            <div class="card-surface mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+                <div>
+                    <p class="font-bold text-ink">🧾 Bukti Transfer Tersimpan</p>
+                    @if($order->payment_proof_uploaded_at)
+                        <p class="text-ink-muted">Diunggah {{ $order->payment_proof_uploaded_at->format('d M Y, H:i') }}</p>
+                    @endif
+                </div>
+                <a href="{{ $order->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">
+                    Lihat Bukti →
+                </a>
+            </div>
         @endif
 
         {{-- Items --}}
@@ -184,9 +280,44 @@
             </dl>
         </section>
 
+        {{-- Cancel Order Section (only when pending) --}}
+        @if($order->status === 'pending')
+            <section class="card-surface mt-4 p-5">
+                <details>
+                    <summary class="cursor-pointer text-xs font-bold text-accent">Ingin membatalkan pesanan ini?</summary>
+                    <form method="POST" action="{{ route('orders.cancel', $order) }}" class="mt-3 space-y-3" onsubmit="return confirm('Batalkan pesanan #{{ $order->order_number }}? Stok produk akan dikembalikan.');">
+                        @csrf
+                        <div>
+                            <label for="buyer-cancel-reason" class="mb-1 block text-xs font-semibold text-ink-muted">Alasan pembatalan (opsional)</label>
+                            <input id="buyer-cancel-reason" type="text" name="cancel_reason" maxlength="300" class="input-editorial" placeholder="Misal: salah alamat / ingin ubah metode bayar">
+                        </div>
+                        <button type="submit" class="rounded-lg border border-accent/30 bg-accent-tint px-4 py-2 text-xs font-bold text-accent hover:bg-accent hover:text-white">
+                            Batalkan Pesanan
+                        </button>
+                    </form>
+                </details>
+            </section>
+        @endif
+
         <div class="mt-6 flex flex-wrap justify-center gap-3">
             <a href="{{ route('orders.index') }}" class="btn-secondary">← Semua Pesanan</a>
             <a href="{{ route('catalog.index') }}" class="btn-charcoal">Belanja Lagi</a>
         </div>
     </section>
+
+    @push('scripts')
+        <script>
+            function copyTracking() {
+                const code = document.getElementById('tracking-code')?.textContent?.trim();
+                if (!code || !navigator.clipboard) return;
+                navigator.clipboard.writeText(code).then(() => {
+                    const btn = document.getElementById('copy-resi-btn');
+                    if (btn) {
+                        btn.textContent = '✓ Tersalin';
+                        setTimeout(() => btn.textContent = '📋 Salin Resi', 2000);
+                    }
+                });
+            }
+        </script>
+    @endpush
 </x-layouts.public>

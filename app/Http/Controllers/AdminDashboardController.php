@@ -95,23 +95,13 @@ class AdminDashboardController extends Controller
 
             // Restore stock if cancelling a non-cancelled order
             if ($targetStatus === 'cancelled' && $previous !== 'cancelled') {
-                $locked->load('items');
-                foreach ($locked->items as $item) {
-                    if ($item->variant_id) {
-                        $variant = ProductVariant::where('id', $item->variant_id)->lockForUpdate()->first();
-                        if ($variant) {
-                            $variant->increment('stock', $item->quantity);
-                            $variant->update(['is_sold' => false]);
-                        }
-                    }
-                    if ($item->product_id) {
-                        $product = Product::where('id', $item->product_id)->lockForUpdate()->first();
-                        if ($product) {
-                            $product->increment('stock', $item->quantity);
-                            $product->update(['is_sold' => false]);
-                        }
-                    }
-                }
+                $locked->restoreStock();
+                $updates['cancelled_at'] = now();
+                $updates['cancel_reason'] = $locked->cancel_reason ?? 'Dibatalkan oleh admin';
+            } elseif ($targetStatus === 'shipped') {
+                $updates['shipped_at'] = $locked->shipped_at ?? now();
+            } elseif ($targetStatus === 'delivered') {
+                $updates['delivered_at'] = $locked->delivered_at ?? now();
             }
 
             // Record paid_at & compute idempotent commission when transitioning to paid
