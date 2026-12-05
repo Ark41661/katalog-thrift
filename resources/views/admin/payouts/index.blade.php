@@ -78,8 +78,9 @@
 
     @push('scripts')
     <script>
+        const rejectUrlTemplate = @json(route('admin.payouts.reject', ['payout' => '__PAYOUT_ID__']));
         function openReject(id) {
-            document.getElementById('reject-form').action = '{{ route("admin.payouts.reject", "") }}/' + id;
+            document.getElementById('reject-form').action = rejectUrlTemplate.replace('__PAYOUT_ID__', id);
             const m = document.getElementById('reject-modal');
             m.classList.remove('hidden'); m.classList.add('flex');
         }

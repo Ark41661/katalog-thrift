@@ -7,15 +7,18 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
-            // Add expedition_etd column if it does not exist
-            $table->string('expedition_etd')->nullable()->after('expedition_service');
+            if (!Schema::hasColumn('orders', 'expedition_etd')) {
+                $table->string('expedition_etd')->nullable();
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('orders', function (Blueprint $table) {
-            $table->dropColumn('expedition_etd');
+            if (Schema::hasColumn('orders', 'expedition_etd')) {
+                $table->dropColumn('expedition_etd');
+            }
         });
     }
 };
