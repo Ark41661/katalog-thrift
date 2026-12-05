@@ -144,8 +144,8 @@ class CatalogController extends Controller
             : [];
 
         $isFollowingPartner = false;
-        if (Auth::guard('member')->check() && $product->partner) {
-            $isFollowingPartner = Follower::where('user_id', Auth::guard('member')->id())
+        if (auth()->check() && $product->partner) {
+            $isFollowingPartner = Follower::where('user_id', auth()->id())
                 ->where('partner_id', $product->partner_id)
                 ->exists();
         }

@@ -19,13 +19,29 @@ class PartnerProductController extends Controller
         return auth('partner')->user()->partner;
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $products = $this->partner()->products()->with('variants')->latest()->paginate(15)->withQueryString();
+        $status = (string) $request->get('status', 'all');
+        $search = trim((string) $request->get('q', ''));
+
+        $products = $this->partner()->products()
+            ->when($status === 'available', fn($q) => $q->where('is_active', true)->where('is_sold', false))
+            ->when($status === 'sold', fn($q) => $q->where('is_sold', true))
+            ->when($status === 'inactive', fn($q) => $q->where('is_active', false))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->where(fn($inner) => $inner->where('name', 'like', $like)->orWhere('brand', 'like', $like));
+            })
+            ->with('variants')
+            ->latest()
+            ->paginate(15)->withQueryString();
+
         return view('partner.products.index', [
             'partner'      => $this->partner(),
             'products'     => $products,
             'productTypes' => config('catalog.product_types', []),
+            'activeStatus' => $status,
+            'search'       => $search,
         ]);
     }
 

@@ -58,6 +58,7 @@
                 ['key' => 'reports',       'label' => 'Laporan Produk',    'url' => route('admin.reports.index')],
                 ['key' => 'web-reports',   'label' => 'Laporan Web',       'url' => route('admin.web-reports.index')],
                 ['key' => 'notifications', 'label' => 'Notifikasi',        'url' => route('admin.notifications')],
+                ['key' => 'settings',      'label' => 'Pengaturan Toko',   'url' => route('admin.settings.edit')],
             ],
         ];
 @endphp

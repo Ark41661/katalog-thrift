@@ -10,6 +10,33 @@
         <a href="{{ route('partner.products.create') }}" class="btn-primary">+ Tambah Produk</a>
     </x-slot:actions>
 
+    @php
+        $activeStatus = $activeStatus ?? 'all';
+        $search = $search ?? '';
+    @endphp
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap gap-1.5">
+            @foreach(['all' => 'Semua', 'available' => 'Tersedia', 'sold' => 'Terjual', 'inactive' => 'Nonaktif'] as $key => $label)
+                <a
+                    href="{{ route('partner.products.index', array_filter(['status' => $key, 'q' => $search])) }}"
+                    class="inline-flex min-h-[36px] items-center rounded-full px-3.5 text-xs font-bold transition-colors {{ $activeStatus === $key ? 'bg-accent text-white' : 'border border-border bg-surface text-ink-muted hover:text-ink' }}"
+                >
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
+        <form method="GET" action="{{ route('partner.products.index') }}" class="flex items-center gap-2">
+            @if($activeStatus !== 'all')
+                <input type="hidden" name="status" value="{{ $activeStatus }}">
+            @endif
+            <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama / brand produk..." class="input-editorial w-full py-2 text-xs sm:w-60">
+            <button type="submit" class="btn-charcoal py-2 text-xs">Cari</button>
+            @if($search !== '' || $activeStatus !== 'all')
+                <a href="{{ route('partner.products.index') }}" class="btn-secondary py-2 text-xs">Reset</a>
+            @endif
+        </form>
+    </div>
+
     @if($products->isEmpty())
         <x-empty-state icon="📦" title="Belum ada produk" description="Tambahkan produk preloved pertamamu agar tampil di katalog utama.">
             <a href="{{ route('partner.products.create') }}" class="btn-primary">+ Tambah Produk Sekarang</a>

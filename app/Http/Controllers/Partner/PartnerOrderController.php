@@ -13,16 +13,32 @@ use Illuminate\View\View;
 
 class PartnerOrderController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $partnerId = auth('partner')->user()->partner->id;
+        $status = (string) $request->get('status', 'all');
+        $search = trim((string) $request->get('q', ''));
 
         $orders = Order::whereHas('items.product', fn($q) => $q->where('partner_id', $partnerId))
+            ->when($status !== 'all', fn($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->where(function ($inner) use ($like) {
+                    $inner->where('order_number', 'like', $like)
+                        ->orWhere('recipient', 'like', $like)
+                        ->orWhere('tracking_number', 'like', $like)
+                        ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', $like)->orWhere('email', 'like', $like));
+                });
+            })
             ->with(['items' => fn($q) => $q->whereHas('product', fn($pq) => $pq->where('partner_id', $partnerId)), 'items.product', 'user'])
             ->latest()
             ->paginate(20)->withQueryString();
 
-        return view('partner.orders.index', ['orders' => $orders]);
+        return view('partner.orders.index', [
+            'orders'       => $orders,
+            'activeStatus' => $status,
+            'search'       => $search,
+        ]);
     }
 
     public function show(Order $order): View

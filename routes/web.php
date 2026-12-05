@@ -305,6 +305,10 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::post('/notifikasi/{id}/read', [AdminNotificationController::class, 'markRead'])->name('admin.notification.read');
         Route::post('/notifikasi/read-all', [AdminNotificationController::class, 'markAllRead'])->name('admin.notifications.read-all');
 
+        // Store Settings
+        Route::get('/pengaturan', [\App\Http\Controllers\Admin\AdminSettingController::class, 'edit'])->name('admin.settings.edit');
+        Route::put('/pengaturan', [\App\Http\Controllers\Admin\AdminSettingController::class, 'update'])->name('admin.settings.update');
+
         // Badges Management
         Route::get('/badges', [AdminBadgeController::class, 'index'])->name('admin.badges');
         Route::post('/badges', [AdminBadgeController::class, 'store'])->name('admin.badges.store');

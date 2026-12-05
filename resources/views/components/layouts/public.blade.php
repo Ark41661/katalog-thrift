@@ -10,6 +10,8 @@
     $pageTitle = $title ? "{$title} — {$brandName}" : $brandName;
     $metaDescription = $description ?? config('catalog.store_tagline', 'Platform kurasi thrift & preloved fashion multi-mitra terpercaya.');
     $memberUser = auth('member')->user() ?? auth()->user();
+    $cartBadgeCount = $memberUser ? (int) \App\Models\Cart::where('user_id', $memberUser->id)->sum('quantity') : 0;
+    $unreadNotifCount = $memberUser ? (int) $memberUser->unreadNotifications()->count() : 0;
     $navLinks = [
         ['key' => 'katalog',   'label' => 'Katalog',    'url' => route('catalog.index')],
         ['key' => 'lookbook',  'label' => 'Lookbook',   'url' => route('catalog.lookbook')],
@@ -103,20 +105,30 @@
                 </a>
 
                 @if($memberUser)
-                    <a href="{{ route('cart.index') }}" aria-label="Keranjang belanja" title="Keranjang" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted">
+                    <a href="{{ route('cart.index') }}" aria-label="Keranjang belanja" title="Keranjang" class="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
                         </svg>
+                        @if($cartBadgeCount > 0)
+                            <span data-cart-badge class="absolute -top-1.5 -right-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
+                                {{ $cartBadgeCount > 99 ? '99+' : $cartBadgeCount }}
+                            </span>
+                        @endif
                     </a>
                     <a href="{{ route('wishlist.index') }}" aria-label="Wishlist" title="Wishlist" class="hidden h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted sm:inline-flex">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                         </svg>
                     </a>
-                    <a href="{{ route('member.notifications') }}" aria-label="Notifikasi" title="Notifikasi" class="hidden h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:inline-flex">
+                    <a href="{{ route('member.notifications') }}" aria-label="Notifikasi" title="Notifikasi" class="relative hidden h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:inline-flex">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                         </svg>
+                        @if($unreadNotifCount > 0)
+                            <span data-notif-badge class="absolute -top-1.5 -right-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
+                                {{ $unreadNotifCount > 99 ? '99+' : $unreadNotifCount }}
+                            </span>
+                        @endif
                     </a>
                     <a href="{{ route('member.profile') }}" class="hidden min-h-[44px] items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted sm:inline-flex">
                         <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">{{ strtoupper(mb_substr($memberUser->name ?? 'M', 0, 1)) }}</span>
@@ -180,9 +192,19 @@
                         <div class="space-y-1">
                             <a href="{{ route('member.profile') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Profil Saya</a>
                             <a href="{{ route('orders.index') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Pesanan Saya</a>
-                            <a href="{{ route('cart.index') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Keranjang</a>
+                            <a href="{{ route('cart.index') }}" class="flex min-h-[44px] items-center justify-between rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">
+                                <span>Keranjang</span>
+                                @if($cartBadgeCount > 0)
+                                    <span class="rounded-full bg-accent px-2 py-0.5 text-[11px] font-extrabold text-white">{{ $cartBadgeCount }}</span>
+                                @endif
+                            </a>
                             <a href="{{ route('wishlist.index') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Wishlist</a>
-                            <a href="{{ route('member.notifications') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Notifikasi</a>
+                            <a href="{{ route('member.notifications') }}" class="flex min-h-[44px] items-center justify-between rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">
+                                <span>Notifikasi</span>
+                                @if($unreadNotifCount > 0)
+                                    <span class="rounded-full bg-accent px-2 py-0.5 text-[11px] font-extrabold text-white">{{ $unreadNotifCount }}</span>
+                                @endif
+                            </a>
                             <a href="{{ route('member.chat.index') }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-surface-muted">Chat Toko</a>
                         </div>
                         <form method="POST" action="{{ route('member.logout') }}" class="mt-3 px-2">

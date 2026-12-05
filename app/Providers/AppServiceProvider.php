@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -30,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::defaultView('vendor.pagination.editorial');
         Paginator::defaultSimpleView('vendor.pagination.editorial');
+
+        Setting::applyToConfig();
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());

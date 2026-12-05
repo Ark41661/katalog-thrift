@@ -49,8 +49,8 @@ class PublicPartnerController extends Controller
             ->get();
 
         $isFollowing = false;
-        if (Auth::guard('member')->check()) {
-            $isFollowing = Follower::where('user_id', Auth::guard('member')->id())
+        if (auth()->check()) {
+            $isFollowing = Follower::where('user_id', auth()->id())
                 ->where('partner_id', $partner->id)
                 ->exists();
         }
