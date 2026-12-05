@@ -57,6 +57,7 @@
         .contact-value{font-size:14px;font-weight:700;}
         @media(max-width:960px){.hero-inner{grid-template-columns:1fr;} div[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     @include('partials.public-nav', ['activeNav' => 'tentang', 'storeName' => $storeName])

@@ -18,7 +18,7 @@ class AdminWebReportController extends Controller
         $reports = WebReport::with(['user', 'resolver'])
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.web-reports.index', [
             'reports'      => $reports,

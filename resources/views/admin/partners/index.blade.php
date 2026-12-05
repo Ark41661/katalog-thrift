@@ -1,177 +1,132 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelola Mitra - Admin</title>
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#f3f4f6;color:#111827;}
-        .sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:#0f172a;padding:24px 0;}
-        .sidebar-brand{padding:0 20px 20px;border-bottom:1px solid #1e293b;}
-        .sidebar-brand .name{font-size:15px;font-weight:900;letter-spacing:2px;color:#fff;}
-        .sidebar-brand .role{font-size:11px;color:#64748b;margin-top:2px;}
-        .sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:600;color:#94a3b8;text-decoration:none;}
-        .sidebar-nav a:hover,.sidebar-nav a.active{background:#1e293b;color:#fff;}
-        .sidebar-nav .badge-red{background:#dc2626;color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;margin-left:auto;}
-        .sidebar-footer{position:absolute;bottom:0;left:0;right:0;padding:16px 20px;border-top:1px solid #1e293b;}
-        .main{margin-left:220px;padding:28px 32px;}
-        .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
-        .head h1{font-size:22px;font-weight:900;}
-        .tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid #e5e7eb;}
-        .tab{padding:10px 18px;font-size:13px;font-weight:700;text-decoration:none;color:#6b7280;border-bottom:2px solid transparent;margin-bottom:-2px;}
-        .tab.active{color:#dc2626;border-bottom-color:#dc2626;}
-        .card{background:#fff;border:1px solid #e5e7eb;}
-        table{width:100%;border-collapse:collapse;}
-        th,td{padding:12px 14px;font-size:13px;text-align:left;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
-        th{font-weight:700;background:#f9fafb;}
-        .badge{display:inline-block;padding:3px 8px;font-size:11px;font-weight:700;border-radius:3px;}
-        .badge-pending{background:#fef3c7;color:#92400e;}
-        .badge-approved{background:#dcfce7;color:#166534;}
-        .badge-rejected{background:#fee2e2;color:#991b1b;}
-        .badge-suspended{background:#f3f4f6;color:#6b7280;}
-        .badge-verified{background:#dbeafe;color:#1d4ed8;}
-        .btn{display:inline-block;padding:6px 10px;font-size:11px;font-weight:700;text-decoration:none;border:0;cursor:pointer;white-space:nowrap;}
-        .btn-approve{background:#16a34a;color:#fff;}
-        .btn-reject{background:#dc2626;color:#fff;}
-        .btn-suspend{background:#f59e0b;color:#fff;}
-        .btn-outline{background:#fff;color:#111827;border:1px solid #e5e7eb;}
-        .btn-verified{background:#1d4ed8;color:#fff;}
-        .alert-success{background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:16px;border:1px solid #bbf7d0;}
-        .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;}
-        .modal-overlay.open{display:flex;}
-        .modal{background:#fff;padding:28px;width:min(440px,94%);border-radius:4px;}
-        .modal h3{font-size:18px;font-weight:900;margin-bottom:12px;}
-        .modal textarea{width:100%;padding:10px;border:1px solid #d1d5db;font-size:14px;min-height:80px;font-family:inherit;}
-        .modal-actions{display:flex;gap:8px;margin-top:16px;}
-        form.logout-form button{background:none;border:0;color:#94a3b8;font-size:13px;font-weight:600;cursor:pointer;}
-    </style>
-</head>
-<body>
-    <aside class="sidebar">
-        <div class="sidebar-brand">
-            <div class="name">{{ config('catalog.store_name') }}</div>
-            <div class="role">Super Admin</div>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="{{ route('admin.dashboard') }}">📊 Dashboard</a>
-            <a href="{{ route('admin.partners.index') }}" class="active">🏪 Kelola Mitra
-                @if($pendingCount > 0)<span class="badge-red">{{ $pendingCount }}</span>@endif
+<x-layouts.dashboard
+    role="admin"
+    title="Kelola Mitra"
+    subtitle="Verifikasi pendaftaran toko baru, kelola badge verified, atau tangguhkan mitra."
+    active="partners"
+>
+    <nav aria-label="Filter status mitra" class="no-scrollbar mb-6 flex gap-2 overflow-x-auto border-b border-border pb-3">
+        @foreach(['pending' => 'Pending', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'suspended' => 'Ditangguhkan', 'all' => 'Semua'] as $s => $label)
+            <a href="{{ route('admin.partners.index', ['status' => $s]) }}" class="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors {{ $activeStatus === $s ? 'bg-accent text-white' : 'border border-border bg-surface text-ink-muted hover:text-ink' }}">
+                <span>{{ $label }}</span>
+                @if($s === 'pending' && ($pendingCount ?? 0) > 0)
+                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $activeStatus === $s ? 'bg-white/20 text-white' : 'bg-accent text-white' }}">{{ $pendingCount }}</span>
+                @endif
             </a>
-            <a href="{{ route('admin.products.index') }}">📦 Semua Produk</a>
-            <a href="{{ route('admin.reviews.index') }}">⭐ Review</a>
-            <a href="{{ route('admin.reports.index') }}">🚨 Laporan</a>
-        </nav>
-        <div class="sidebar-footer">
-            <form method="POST" action="{{ route('admin.logout') }}" class="logout-form">
-                @csrf <button type="submit">⬅ Logout</button>
-            </form>
-        </div>
-    </aside>
+        @endforeach
+    </nav>
 
-    <main class="main">
-        <div class="head"><h1>Kelola Mitra</h1></div>
-
-        @if(session('success'))
-            <div class="alert-success">{{ session('success') }}</div>
-        @endif
-
-        <div class="tabs">
-            @foreach(['pending'=>'Pending','approved'=>'Disetujui','rejected'=>'Ditolak','suspended'=>'Ditangguhkan','all'=>'Semua'] as $s => $label)
-                <a href="{{ route('admin.partners.index', ['status' => $s]) }}" class="tab {{ $activeStatus === $s ? 'active' : '' }}">{{ $label }}</a>
-            @endforeach
-        </div>
-
-        <div class="card">
-            <table>
-                <thead><tr><th>Nama Toko</th><th>Pemilik</th><th>WA</th><th>Status</th><th>Daftar</th><th>Aksi</th></tr></thead>
-                <tbody>
-                    @forelse($partners as $p)
+    <div class="table-wrap">
+        <table class="table-editorial">
+            <thead>
+                <tr><th>Nama Toko</th><th>Pemilik</th><th>WA</th><th>Status</th><th>Daftar</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+                @forelse($partners as $p)
                     <tr>
                         <td>
-                            <strong>{{ $p->store_name }}</strong>
-                            @if($p->is_verified) <span class="badge badge-verified">✓ Verified</span> @endif
-                            <br><small style="color:#6b7280;">{{ $p->location }}</small>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-ink">{{ $p->store_name }}</span>
+                                @if($p->is_verified)
+                                    <span class="rounded-full bg-cobalt-tint px-2 py-0.5 text-[10px] font-bold text-cobalt">✓ Verified</span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-ink-muted">{{ $p->location }}</p>
                         </td>
-                        <td>{{ $p->user->name }}<br><small style="color:#6b7280;">{{ $p->user->email }}</small></td>
-                        <td>{{ $p->whatsapp }}</td>
-                        <td><span class="badge badge-{{ $p->status }}">{{ ucfirst($p->status) }}</span></td>
-                        <td>{{ $p->created_at->format('d M Y') }}</td>
                         <td>
-                            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <p class="font-medium">{{ $p->user->name }}</p>
+                            <p class="text-xs text-ink-muted">{{ $p->user->email }}</p>
+                        </td>
+                        <td class="whitespace-nowrap text-xs">{{ $p->whatsapp }}</td>
+                        <td><span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold uppercase">{{ $p->status }}</span></td>
+                        <td class="whitespace-nowrap text-xs text-ink-muted">{{ $p->created_at->format('d M Y') }}</td>
+                        <td>
+                            <div class="flex flex-wrap gap-1.5">
                                 @if($p->status === 'pending')
                                     <form method="POST" action="{{ route('admin.partners.approve', $p) }}">
                                         @csrf @method('PUT')
-                                        <button type="submit" class="btn btn-approve">✓ Setujui</button>
+                                        <button type="submit" class="btn-editorial-sm bg-sage text-white hover:opacity-90">✓ Setujui</button>
                                     </form>
-                                    <button class="btn btn-reject" onclick="openReject({{ $p->id }})">✗ Tolak</button>
+                                    <button type="button" onclick="openReject({{ $p->id }})" class="btn-editorial-sm bg-accent text-white hover:bg-accent-hover">✗ Tolak</button>
                                 @endif
                                 @if($p->status === 'approved')
-                                    <button class="btn btn-suspend" onclick="openSuspend({{ $p->id }})">⏸ Tangguhkan</button>
+                                    <button type="button" onclick="openSuspend({{ $p->id }})" class="btn-editorial-sm bg-amber text-white hover:opacity-90">Tangguhkan</button>
                                     <form method="POST" action="{{ route('admin.partners.verified', $p) }}">
                                         @csrf @method('PUT')
-                                        <button type="submit" class="btn btn-verified">{{ $p->is_verified ? '✗ Cabut Badge' : '✓ Verified' }}</button>
+                                        <button type="submit" class="btn-editorial-sm bg-cobalt text-white hover:opacity-90">{{ $p->is_verified ? 'Cabut Verified' : '✓ Verified' }}</button>
                                     </form>
                                 @endif
                                 @if($p->status === 'suspended')
                                     <form method="POST" action="{{ route('admin.partners.approve', $p) }}">
                                         @csrf @method('PUT')
-                                        <button type="submit" class="btn btn-approve">Aktifkan</button>
+                                        <button type="submit" class="btn-editorial-sm bg-sage text-white">Aktifkan</button>
                                     </form>
                                 @endif
-                                <a href="{{ route('partners.show', $p->store_slug) }}" target="_blank" class="btn btn-outline">Lihat</a>
+                                <a href="{{ route('partners.show', $p->store_slug) }}" target="_blank" rel="noopener noreferrer" class="btn-editorial-sm border border-border-strong bg-surface text-ink">Lihat</a>
                             </div>
                         </td>
                     </tr>
-                    @empty
-                    <tr><td colspan="6" style="text-align:center;padding:40px;color:#6b7280;">Tidak ada mitra dengan status ini.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div style="margin-top:16px;">{{ $partners->links() }}</div>
-    </main>
+                @empty
+                    <tr><td colspan="6" class="py-10 text-center text-sm text-ink-muted">Tidak ada mitra dengan status ini.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    {{ $partners->links() }}
 
     {{-- Modal Tolak --}}
-    <div class="modal-overlay" id="modal-reject">
-        <div class="modal">
-            <h3>Tolak Pendaftaran</h3>
-            <form method="POST" id="form-reject" action="">
+    <div id="modal-reject" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/55 p-4 backdrop-blur-xs">
+        <div class="card-surface w-full max-w-md p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-ink">Tolak Pendaftaran Mitra</h3>
+            <form method="POST" id="form-reject" action="" class="mt-4 space-y-4">
                 @csrf @method('PUT')
-                <textarea name="reason" placeholder="Alasan penolakan..." required></textarea>
-                <div class="modal-actions">
-                    <button type="submit" class="btn btn-reject" style="padding:10px 20px;font-size:13px;">Tolak</button>
-                    <button type="button" class="btn btn-outline" style="padding:10px 20px;font-size:13px;" onclick="closeModal('modal-reject')">Batal</button>
+                <div>
+                    <label for="reject-reason" class="label-editorial">Alasan Penolakan</label>
+                    <textarea id="reject-reason" name="reason" rows="3" placeholder="Tuliskan alasan penolakan..." required class="input-editorial"></textarea>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn-primary flex-1">Tolak</button>
+                    <button type="button" onclick="closeModal('modal-reject')" class="btn-secondary flex-1">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
     {{-- Modal Tangguhkan --}}
-    <div class="modal-overlay" id="modal-suspend">
-        <div class="modal">
-            <h3>Tangguhkan Mitra</h3>
-            <form method="POST" id="form-suspend" action="">
+    <div id="modal-suspend" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/55 p-4 backdrop-blur-xs">
+        <div class="card-surface w-full max-w-md p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-ink">Tangguhkan Mitra</h3>
+            <form method="POST" id="form-suspend" action="" class="mt-4 space-y-4">
                 @csrf @method('PUT')
-                <textarea name="reason" placeholder="Alasan penangguhan (opsional)..."></textarea>
-                <div class="modal-actions">
-                    <button type="submit" class="btn btn-suspend" style="padding:10px 20px;font-size:13px;">Tangguhkan</button>
-                    <button type="button" class="btn btn-outline" style="padding:10px 20px;font-size:13px;" onclick="closeModal('modal-suspend')">Batal</button>
+                <div>
+                    <label for="suspend-reason" class="label-editorial">Alasan Penangguhan (Opsional)</label>
+                    <textarea id="suspend-reason" name="reason" rows="3" placeholder="Alasan penangguhan..." class="input-editorial"></textarea>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn-charcoal flex-1">Tangguhkan</button>
+                    <button type="button" onclick="closeModal('modal-suspend')" class="btn-secondary flex-1">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
+    @push('scripts')
     <script>
-        const rejectBase   = "{{ url(config('admin.entry_path') . '/mitra') }}";
+        const partnerActionBase = "{{ url(config('admin.entry_path') . '/mitra') }}";
         function openReject(id) {
-            document.getElementById('form-reject').action = rejectBase + '/' + id + '/reject';
-            document.getElementById('modal-reject').classList.add('open');
+            document.getElementById('form-reject').action = partnerActionBase + '/' + id + '/reject';
+            const m = document.getElementById('modal-reject');
+            m.classList.remove('hidden'); m.classList.add('flex');
         }
         function openSuspend(id) {
-            document.getElementById('form-suspend').action = rejectBase + '/' + id + '/suspend';
-            document.getElementById('modal-suspend').classList.add('open');
+            document.getElementById('form-suspend').action = partnerActionBase + '/' + id + '/suspend';
+            const m = document.getElementById('modal-suspend');
+            m.classList.remove('hidden'); m.classList.add('flex');
         }
-        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
     </script>
-</body>
-</html>
+    @endpush
+</x-layouts.dashboard>

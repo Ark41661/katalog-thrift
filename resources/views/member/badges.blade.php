@@ -32,6 +32,7 @@
         .log-item .time{font-size:11px;color:#6b7280;}
         .empty-log{text-align:center;padding:40px;color:#6b7280;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

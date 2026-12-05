@@ -25,6 +25,7 @@
         .empty h2{font-size:24px;color:#111827;margin-bottom:8px;}
         .empty a{color:#dc2626;font-weight:700;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

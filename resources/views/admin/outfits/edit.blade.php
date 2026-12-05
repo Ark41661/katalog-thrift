@@ -60,6 +60,7 @@
         .hotspot-product-btn.placed{border-color:#16a34a;color:#16a34a;}
         input[type=file]{padding:8px;border:1px solid #d1d5db;font-size:13px;width:100%;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

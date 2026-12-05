@@ -1,229 +1,141 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analitik - {{ $partner->store_name }}</title>
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#f3f4f6;color:#111827;}
-        .sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:#111827;padding:24px 0;overflow-y:auto;}
-        .sidebar-brand{padding:0 20px 20px;border-bottom:1px solid #1f2937;}
-        .sidebar-brand .name{font-size:14px;font-weight:900;letter-spacing:1px;color:#fff;}
-        .sidebar-brand .role{font-size:11px;color:#6b7280;margin-top:2px;}
-        .sidebar-nav{padding:16px 0;}
-        .sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:600;color:#9ca3af;text-decoration:none;transition:background .15s,color .15s;}
-        .sidebar-nav a:hover,.sidebar-nav a.active{background:#1f2937;color:#fff;}
-        .sidebar-nav .nav-icon{font-size:16px;width:20px;text-align:center;}
-        .sidebar-footer{position:absolute;bottom:0;left:0;right:0;padding:16px 20px;border-top:1px solid #1f2937;}
-        .main{margin-left:220px;padding:28px 32px;}
-        .page-header{margin-bottom:24px;}
-        .page-header h1{font-size:24px;font-weight:900;}
-        .page-header p{color:#6b7280;font-size:14px;margin-top:4px;}
-        .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-bottom:28px;}
-        .stat-card{background:#fff;border:1px solid #e5e7eb;padding:20px;}
-        .stat-num{font-size:36px;font-weight:900;line-height:1;}
-        .stat-label{font-size:12px;color:#6b7280;margin-top:6px;letter-spacing:.5px;}
-        .stat-card.accent .stat-num{color:#dc2626;}
-        .stat-card.green .stat-num{color:#059669;}
-        .stat-card.gold .stat-num{color:#f59e0b;}
-        .section{background:#fff;border:1px solid #e5e7eb;padding:20px;margin-bottom:20px;}
-        .section-title{font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#6b7280;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
-        .tier-badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
-        .tier-platinum{background:#e0e7ff;color:#3730a3;}
-        .tier-gold{background:#fef3c7;color:#92400e;}
-        .tier-silver{background:#f1f5f9;color:#475569;}
-        .tier-bronze{background:#fed7aa;color:#9a3412;}
-        table{width:100%;border-collapse:collapse;}
-        th,td{padding:10px 8px;font-size:13px;text-align:left;border-bottom:1px solid #f1f5f9;}
-        th{font-weight:700;background:#f9fafb;}
-        .stars{color:#f59e0b;}
-        .alert-success{background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0;}
-        .funnel{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;}
-        .funnel-step{flex:1;min-width:140px;background:#f9fafb;border:1px solid #e5e7eb;padding:20px;text-align:center;}
-        .funnel-num{font-size:28px;font-weight:900;}
-        .funnel-label{font-size:11px;color:#6b7280;margin-top:4px;}
-        .funnel-rate{font-size:13px;font-weight:700;margin-top:8px;padding:4px 10px;display:inline-block;}
-        .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
-        @media(max-width:900px){.two-col{grid-template-columns:1fr}}
-        form.logout-form button{background:none;border:0;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;}
-        form.logout-form button:hover{color:#fff;}
-    </style>
-</head>
-<body>
-    <aside class="sidebar">
-        <div class="sidebar-brand">
-            <div class="name">{{ $partner->store_name }}</div>
-            <div class="role">Portal Mitra · {{ $tierBadge }} {{ $tierName }}</div>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="{{ route('partner.dashboard') }}"><span class="nav-icon">📊</span> Dashboard</a>
-            <a href="{{ route('partner.products.index') }}"><span class="nav-icon">📦</span> Produk Saya</a>
-            <a href="{{ route('partner.orders.index') }}"><span class="nav-icon">📋</span> Pesanan</a>
-            <a href="{{ route('partner.sales.index') }}"><span class="nav-icon">💰</span> Laporan Penjualan</a>
-            <a href="{{ route('partner.analytics') }}" class="active"><span class="nav-icon">📈</span> Analitik</a>
-            <a href="{{ route('partner.payouts.index') }}"><span class="nav-icon">💳</span> Pencairan Dana</a>
-            <a href="{{ route('partner.questions.index') }}"><span class="nav-icon">❓</span> Pertanyaan</a>
-            <a href="{{ route('partner.chat.index') }}"><span class="nav-icon">💬</span> Chat Pelanggan</a>
-            <a href="{{ route('partner.notifications') }}"><span class="nav-icon">🔔</span> Notifikasi</a>
-            <a href="{{ route('partner.profile') }}"><span class="nav-icon">🏪</span> Profil Toko</a>
-            <a href="{{ route('partners.show', $partner->store_slug) }}" target="_blank"><span class="nav-icon">👁</span> Lihat Toko</a>
-        </nav>
-        <div class="sidebar-footer">
-            <form method="POST" action="{{ route('partner.logout') }}" class="logout-form">
-                @csrf <button type="submit">⬅ Logout</button>
-            </form>
-        </div>
-    </aside>
+@php
+    $monthlyPoints = $monthlySales->map(fn($m) => [
+        'label' => \Carbon\Carbon::createFromFormat('Y-m', $m->month)->format('M y'),
+        'value' => (float) $m->sales,
+    ]);
+    $totalReviews = array_sum($reviewStats->toArray());
+@endphp
+<x-layouts.dashboard
+    role="partner"
+    :partner="$partner"
+    :brand-name="$partner->store_name"
+    :brand-role="'Portal Mitra · ' . $tierName"
+    title="Analitik & Konversi"
+    subtitle="Data kinerja toko, corong konversi, dan tren penjualan bulanan."
+    active="analytics"
+>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <x-stat-card label="Total Dilihat" :value="number_format((int) $totalViews)" />
+        <x-stat-card label="Klik WhatsApp" :value="number_format((int) $totalWaClicks)" tone="sage" />
+        <x-stat-card label="Wishlist" :value="$wishlistCount" tone="accent" />
+        <x-stat-card label="Pengikut" :value="$followerCount" tone="amber" />
+        <x-stat-card label="Rating Toko" :value="number_format((float) $avgRating, 1) . ' ★'" tone="cobalt" />
+    </div>
 
-    <main class="main">
-        <div class="page-header">
-            <h1>📈 Analitik & Konversi</h1>
-            <p>Data kinerja toko dan tingkat konversi penjualan.</p>
-        </div>
-
-        @if(session('success'))
-            <div class="alert-success">{{ session('success') }}</div>
-        @endif
-
-        <div class="stats">
-            <div class="stat-card">
-                <div class="stat-num">{{ number_format($totalViews) }}</div>
-                <div class="stat-label">Total Dilihat</div>
+    {{-- CONVERSION FUNNEL --}}
+    <section class="card-surface mt-6 p-5 sm:p-6">
+        <h2 class="text-xs font-extrabold tracking-widest text-ink-muted uppercase">Corong Konversi</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-xl border border-border bg-canvas p-4 text-center">
+                <p class="text-2xl font-extrabold text-ink tabular-nums">{{ number_format((int) $totalViews) }}</p>
+                <p class="mt-1 text-xs font-semibold text-ink-muted">Dilihat</p>
             </div>
-            <div class="stat-card green">
-                <div class="stat-num">{{ number_format($totalWaClicks) }}</div>
-                <div class="stat-label">Klik WhatsApp</div>
+            <div class="rounded-xl border border-border bg-canvas p-4 text-center">
+                <p class="text-2xl font-extrabold text-ink tabular-nums">{{ number_format((int) $totalWaClicks) }}</p>
+                <p class="mt-1 text-xs font-semibold text-ink-muted">Klik WhatsApp</p>
+                <span class="mt-2 inline-block rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-bold text-amber tabular-nums">{{ $viewToWaRate }}%</span>
             </div>
-            <div class="stat-card accent">
-                <div class="stat-num">{{ $wishlistCount }}</div>
-                <div class="stat-label">Wishlist</div>
+            <div class="rounded-xl border border-border bg-canvas p-4 text-center">
+                <p class="text-2xl font-extrabold text-ink tabular-nums">{{ number_format((int) $totalOrders) }}</p>
+                <p class="mt-1 text-xs font-semibold text-ink-muted">Pesanan</p>
+                <span class="mt-2 inline-block rounded-full bg-cobalt-tint px-2.5 py-0.5 text-xs font-bold text-cobalt tabular-nums">{{ $waToOrderRate }}%</span>
             </div>
-            <div class="stat-card gold">
-                <div class="stat-num">{{ $followerCount }}</div>
-                <div class="stat-label">Pengikut</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num">{{ number_format($avgRating, 1) }} ⭐</div>
-                <div class="stat-label">Rating Toko</div>
+            <div class="rounded-xl border border-border bg-canvas p-4 text-center">
+                <p class="text-2xl font-extrabold text-sage tabular-nums">{{ number_format((int) $completedOrders) }}</p>
+                <p class="mt-1 text-xs font-semibold text-ink-muted">Selesai</p>
             </div>
         </div>
+        <p class="mt-3 text-xs text-ink-muted">
+            Konversi lihat ke pesan: <strong class="text-ink">{{ $viewToOrderRate }}%</strong> · Komisi platform: <strong class="text-ink">{{ $commissionRate }}%</strong> · Tier Toko: <strong class="text-ink">{{ $tierBadge }} {{ $tierName }}</strong>
+        </p>
+    </section>
 
-        {{-- CONVERSION FUNNEL --}}
-        <div class="section">
-            <div class="section-title">🔁 Corong Konversi</div>
-            <div class="funnel">
-                <div class="funnel-step">
-                    <div class="funnel-num">{{ number_format($totalViews) }}</div>
-                    <div class="funnel-label">👁 Dilihat</div>
-                </div>
-                <div class="funnel-step">
-                    <div class="funnel-num">{{ number_format($totalWaClicks) }}</div>
-                    <div class="funnel-label">💬 Klik WA</div>
-                    <div class="funnel-rate" style="background:#fef3c7;color:#92400e;">{{ $viewToWaRate }}%</div>
-                </div>
-                <div class="funnel-step">
-                    <div class="funnel-num">{{ $totalOrders }}</div>
-                    <div class="funnel-label">📋 Pesanan</div>
-                    <div class="funnel-rate" style="background:#dbeafe;color:#1e40af;">{{ $waToOrderRate }}%</div>
-                </div>
-                <div class="funnel-step">
-                    <div class="funnel-num">{{ $completedOrders }}</div>
-                    <div class="funnel-label">✅ Selesai</div>
-                </div>
-            </div>
-            <p style="font-size:12px;color:#6b7280;margin-top:8px;">
-                Dari lihat ke pesan: <strong>{{ $viewToOrderRate }}%</strong> ·
-                Komisi platform: <strong>{{ $commissionRate }}%</strong>
-            </p>
-        </div>
-
-        <div class="two-col">
-            {{-- MONTHLY SALES TREND --}}
-            <div class="section">
-                <div class="section-title">📊 Tren Penjualan Bulanan</div>
-                @if($monthlySales->isEmpty())
-                    <p style="color:#6b7280;">Belum ada data.</p>
-                @else
-                    <table>
-                        <thead><tr><th>Bulan</th><th>Pesanan</th><th>Penjualan</th><th>Pendapatan</th></tr></thead>
+    {{-- MONTHLY TREND CHART + FINANCIAL SUMMARY --}}
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="mb-4 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Grafik Penjualan Bulanan (6 Bulan)</h2>
+            <x-bar-chart
+                :items="$monthlyPoints"
+                value-prefix="Rp "
+                bar-color="bg-sage"
+                empty-text="Belum ada data penjualan bulanan."
+            />
+            @if($monthlySales->isNotEmpty())
+                <div class="table-wrap mt-5">
+                    <table class="table-editorial">
+                        <thead>
+                            <tr><th>Bulan</th><th>Pesanan</th><th>Penjualan</th><th>Bersih</th></tr>
+                        </thead>
                         <tbody>
                             @foreach($monthlySales as $m)
-                            <tr>
-                                <td>{{ \Carbon\Carbon::createFromFormat('Y-m', $m->month)->format('M Y') }}</td>
-                                <td>{{ $m->orders }}</td>
-                                <td>Rp {{ number_format($m->sales, 0, ',', '.') }}</td>
-                                <td style="color:#059669;font-weight:700;">Rp {{ number_format($m->earnings, 0, ',', '.') }}</td>
-                            </tr>
+                                <tr>
+                                    <td>{{ \Carbon\Carbon::createFromFormat('Y-m', $m->month)->format('M Y') }}</td>
+                                    <td class="tabular-nums">{{ $m->orders }}</td>
+                                    <td class="tabular-nums">Rp {{ number_format((float) $m->sales, 0, ',', '.') }}</td>
+                                    <td class="font-bold text-sage tabular-nums">Rp {{ number_format((float) $m->earnings, 0, ',', '.') }}</td>
+                                </tr>
                             @endforeach
                         </tbody>
                     </table>
-                @endif
-            </div>
+                </div>
+            @endif
+        </section>
 
-            {{-- FINANCIAL SUMMARY --}}
-            <div class="section">
-                <div class="section-title">💰 Ringkasan Keuangan</div>
-                <table>
-                    <tr><th style="width:160px;">Penjualan Kotor</th><td>Rp {{ number_format($grossSales, 0, ',', '.') }}</td></tr>
-                    <tr><th>Total Komisi</th><td>Rp {{ number_format($totalCommission, 0, ',', '.') }}</td></tr>
-                    <tr><th>Pendapatan Bersih</th><td style="color:#059669;font-weight:900;">Rp {{ number_format($netEarnings, 0, ',', '.') }}</td></tr>
-                    <tr><th>Total Pesanan</th><td>{{ $totalOrders }}</td></tr>
-                    <tr><th>Komisi Platform</th><td>{{ $commissionRate }}%</td></tr>
-                </table>
-            </div>
+        <div class="space-y-6">
+            <section class="card-surface p-5 sm:p-6">
+                <h2 class="mb-4 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Ringkasan Keuangan</h2>
+                <dl class="divide-y divide-border text-sm">
+                    <div class="flex justify-between py-2.5"><dt class="text-ink-muted">Penjualan Kotor</dt><dd class="font-bold tabular-nums">Rp {{ number_format((float) $grossSales, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between py-2.5"><dt class="text-ink-muted">Total Komisi</dt><dd class="font-bold tabular-nums">Rp {{ number_format((float) $totalCommission, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between py-2.5"><dt class="text-ink-muted">Pendapatan Bersih</dt><dd class="font-extrabold text-sage tabular-nums">Rp {{ number_format((float) $netEarnings, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between py-2.5"><dt class="text-ink-muted">Total Pesanan</dt><dd class="font-bold tabular-nums">{{ $totalOrders }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="card-surface p-5 sm:p-6">
+                <h2 class="mb-4 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Distribusi Rating</h2>
+                <div class="space-y-2.5">
+                    @for($i = 5; $i >= 1; $i--)
+                        @php
+                            $count = $reviewStats[$i] ?? 0;
+                            $pct = $totalReviews > 0 ? round(($count / $totalReviews) * 100) : 0;
+                        @endphp
+                        <div class="flex items-center gap-3 text-xs">
+                            <span class="w-8 font-bold text-ink tabular-nums">{{ $i }}★</span>
+                            <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                                <div class="h-full rounded-full bg-amber" style="width: {{ $pct }}%;"></div>
+                            </div>
+                            <span class="w-10 text-right font-semibold text-ink-muted tabular-nums">{{ $count }}</span>
+                        </div>
+                    @endfor
+                </div>
+            </section>
         </div>
+    </div>
 
-        {{-- TIER --}}
-        <div class="section">
-            <div class="section-title">🏆 Tier Toko</div>
-            <p style="font-size:18px;font-weight:900;">
-                <span class="tier-badge tier-{{ strtolower($tierName) }}">{{ $tierBadge }} {{ $tierName }}</span>
-            </p>
-            <p style="font-size:13px;color:#6b7280;margin-top:8px;">
-                Tier dihitung dari jumlah produk aktif, rating, pengikut, dan total views.
-            </p>
-        </div>
-
-        {{-- TOP PRODUCTS --}}
-        <div class="section">
-            <div class="section-title">Produk Terpopuler</div>
-            @if($topProducts->isEmpty())
-                <p style="color:#6b7280;">Belum ada data.</p>
-            @else
-                <table>
-                    <thead><tr><th>Nama</th><th>Dilihat</th><th>Klik WA</th><th>Harga</th></tr></thead>
+    {{-- TOP PRODUCTS --}}
+    <section class="card-surface mt-6 p-5 sm:p-6">
+        <h2 class="mb-4 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Produk Terpopuler</h2>
+        @if($topProducts->isEmpty())
+            <p class="py-6 text-center text-sm text-ink-muted">Belum ada data produk.</p>
+        @else
+            <div class="table-wrap">
+                <table class="table-editorial">
+                    <thead>
+                        <tr><th>Nama Produk</th><th>Dilihat</th><th>Klik WA</th><th>Harga</th></tr>
+                    </thead>
                     <tbody>
                         @foreach($topProducts as $p)
-                        <tr>
-                            <td><strong>{{ $p->name }}</strong></td>
-                            <td>{{ $p->total_views }}</td>
-                            <td>{{ $p->total_wa_clicks }}</td>
-                            <td>Rp {{ number_format($p->price, 0, ',', '.') }}</td>
-                        </tr>
+                            <tr>
+                                <td class="font-bold">{{ $p->name }}</td>
+                                <td class="tabular-nums">{{ number_format((int) $p->total_views) }}</td>
+                                <td class="tabular-nums">{{ number_format((int) $p->total_wa_clicks) }}</td>
+                                <td class="font-bold text-accent tabular-nums">Rp {{ number_format((float) $p->price, 0, ',', '.') }}</td>
+                            </tr>
                         @endforeach
                     </tbody>
                 </table>
-            @endif
-        </div>
-
-        {{-- RATING DISTRIBUTION --}}
-        <div class="section">
-            <div class="section-title">Distribusi Rating</div>
-            @php $total = array_sum($reviewStats->toArray()); @endphp
-            @for($i=5; $i>=1; $i--)
-                @php
-                    $count = $reviewStats[$i] ?? 0;
-                    $pct = $total > 0 ? ($count / $total) * 100 : 0;
-                @endphp
-                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:13px;">
-                    <span style="width:30px;">{{ $i }}★</span>
-                    <div style="flex:1;height:8px;background:#f1f5f9;border-radius:4px;">
-                        <div style="height:100%;width:{{ $pct }}%;background:#f59e0b;border-radius:4px;"></div>
-                    </div>
-                    <span style="width:40px;text-align:right;color:#6b7280;">{{ $count }}</span>
-                </div>
-            @endfor
-        </div>
-    </main>
-</body>
-</html>
+            </div>
+        @endif
+    </section>
+</x-layouts.dashboard>

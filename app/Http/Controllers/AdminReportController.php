@@ -17,7 +17,7 @@ class AdminReportController extends Controller
         $reports = ProductReport::with(['user', 'product.partner'])
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.reports.index', [
             'reports'      => $reports,

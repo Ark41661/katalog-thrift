@@ -29,6 +29,7 @@
         .back-link{display:inline-block;margin-bottom:16px;font-size:13px;color:#6b7280;text-decoration:none;}
         .back-link:hover{color:#111827;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

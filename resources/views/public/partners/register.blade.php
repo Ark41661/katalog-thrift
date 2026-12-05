@@ -1,116 +1,102 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Jadi Mitra - {{ $storeName }}</title>
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#f3f4f6;color:#111827;}
-        .topbar{background:#fff;border-bottom:1px solid #e5e7eb;}
-        .topbar-inner{width:min(1280px,94%);margin:0 auto;display:flex;justify-content:space-between;align-items:center;height:56px;}
-        .topbar-brand{font-size:17px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#111827;}
-        .main{width:min(680px,94%);margin:40px auto 60px;}
-        .hero{background:#111827;padding:36px 40px;margin-bottom:24px;}
-        .hero h1{font-size:clamp(28px,4vw,48px);font-weight:900;color:#fff;line-height:.95;margin-bottom:10px;}
-        .hero p{color:#9ca3af;font-size:15px;}
-        .section{background:#fff;border:1px solid #e5e7eb;padding:28px;margin-bottom:16px;}
-        .section-title{font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#6b7280;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
-        label{display:block;font-size:12px;font-weight:700;letter-spacing:.5px;color:#374151;margin-bottom:6px;margin-top:16px;}
-        label:first-of-type{margin-top:0;}
-        input[type=text],input[type=email],input[type=password],input[type=url],textarea{width:100%;padding:11px 12px;border:1px solid #d1d5db;font-size:14px;font-family:inherit;}
-        textarea{resize:vertical;min-height:80px;}
-        .error-msg{color:#dc2626;font-size:12px;margin-top:4px;}
-        .hint{font-size:12px;color:#9ca3af;margin-top:4px;}
-        .btn{display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;border:0;cursor:pointer;text-decoration:none;}
-        .btn-dark{background:#111827;color:#fff;width:100%;}
-        .btn-dark:hover{background:#374151;}
-        .benefits{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
-        .benefit{background:#fff;border:1px solid #e5e7eb;padding:16px;}
-        .benefit-icon{font-size:24px;margin-bottom:8px;}
-        .benefit-title{font-size:14px;font-weight:700;margin-bottom:4px;}
-        .benefit-desc{font-size:13px;color:#6b7280;}
-    </style>
-</head>
-<body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <a href="{{ route('catalog.index') }}" class="topbar-brand">{{ $storeName }}</a>
-            <a href="{{ route('catalog.index') }}" style="font-size:13px;color:#6b7280;text-decoration:none;">← Kembali ke katalog</a>
-        </div>
-    </header>
+<x-layouts.public
+    title="Daftar Jadi Mitra"
+    description="Promosikan produk thrift & fashion kamu ke lebih banyak pembeli melalui platform kami."
+    active-nav="mitra"
+    :store-name="$storeName"
+>
+    <div class="container-editorial max-w-3xl py-10">
+        <section class="rounded-2xl bg-charcoal p-6 text-[#FAFAF9] sm:p-8">
+            <p class="text-xs font-bold tracking-[0.22em] text-[#D6D3D1] uppercase">Program Mitra Toko</p>
+            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Daftar Jadi Mitra</h1>
+            <p class="mt-2 text-sm leading-relaxed text-[#E7E5E4]">Promosikan koleksi thrift & preloved toko kamu ke lebih banyak pembeli dengan dashboard lengkap.</p>
+        </section>
 
-    <div class="main">
-        <div class="hero">
-            <h1>DAFTAR<br>JADI MITRA</h1>
-            <p>Promosikan produk thrift & fashion kamu ke lebih banyak pembeli.</p>
-        </div>
-
-        <div class="benefits">
-            <div class="benefit"><div class="benefit-icon">🆓</div><div class="benefit-title">Gratis</div><div class="benefit-desc">Tidak ada biaya pendaftaran atau komisi.</div></div>
-            <div class="benefit"><div class="benefit-icon">📦</div><div class="benefit-title">Kelola Sendiri</div><div class="benefit-desc">Upload dan edit produk kapan saja.</div></div>
-            <div class="benefit"><div class="benefit-icon">🔗</div><div class="benefit-title">Multi Channel</div><div class="benefit-desc">Link langsung ke Shopee, Tokopedia, WA.</div></div>
-            <div class="benefit"><div class="benefit-icon">⭐</div><div class="benefit-title">Reputasi</div><div class="benefit-desc">Bangun rating toko dari review pembeli.</div></div>
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+            <div class="card-surface p-4"><p class="text-sm font-bold text-ink">🆓 Daftar Gratis</p><p class="mt-1 text-xs text-ink-muted">Tidak ada biaya pendaftaran awal untuk membuka toko.</p></div>
+            <div class="card-surface p-4"><p class="text-sm font-bold text-ink">📦 Kelola Mandiri</p><p class="mt-1 text-xs text-ink-muted">Upload produk, stok, varian, dan size chart kapan saja.</p></div>
+            <div class="card-surface p-4"><p class="text-sm font-bold text-ink">🔗 Multi Channel</p><p class="mt-1 text-xs text-ink-muted">Terhubung langsung ke WhatsApp, Shopee, dan Tokopedia.</p></div>
+            <div class="card-surface p-4"><p class="text-sm font-bold text-ink">⭐ Bangun Reputasi</p><p class="mt-1 text-xs text-ink-muted">Tingkatkan kepercayaan lewat review & tier toko terverifikasi.</p></div>
         </div>
 
         @if($errors->any())
-            <div style="background:#fee2e2;color:#991b1b;padding:12px 16px;font-size:13px;margin-bottom:16px;border:1px solid #fecaca;">
-                @foreach($errors->all() as $e)<p>• {{ $e }}</p>@endforeach
+            <div role="alert" class="mt-6 rounded-xl border border-accent/30 bg-accent-tint px-4 py-3 text-sm text-accent">
+                <ul class="list-disc space-y-0.5 pl-4">
+                    @foreach($errors->all() as $e)
+                        <li>{{ $e }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
-        <form method="POST" action="{{ route('partner.register.submit') }}">
+        <form method="POST" action="{{ route('partner.register.submit') }}" class="mt-6 space-y-6">
             @csrf
 
-            <div class="section">
-                <p class="section-title">Info Toko</p>
-                <label>Nama Toko *</label>
-                <input type="text" name="store_name" value="{{ old('store_name') }}" required placeholder="Contoh: Vintage Corner">
-                @error('store_name')<p class="error-msg">{{ $message }}</p>@enderror
+            <section class="card-surface p-6">
+                <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Info Toko</h2>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label for="store_name" class="label-editorial">Nama Toko *</label>
+                        <input id="store_name" type="text" name="store_name" value="{{ old('store_name') }}" required placeholder="Contoh: Vintage Corner" class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="description" class="label-editorial">Deskripsi Toko</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Ceritakan tentang toko kamu..." class="input-editorial">{{ old('description') }}</textarea>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="location" class="label-editorial">Lokasi</label>
+                            <input id="location" type="text" name="location" value="{{ old('location') }}" placeholder="Kota, Provinsi" class="input-editorial">
+                        </div>
+                        <div>
+                            <label for="whatsapp" class="label-editorial">Nomor WhatsApp *</label>
+                            <input id="whatsapp" type="text" name="whatsapp" value="{{ old('whatsapp') }}" required placeholder="628xxxxxxxxxx" class="input-editorial">
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-                <label>Deskripsi Toko</label>
-                <textarea name="description" placeholder="Ceritakan tentang toko kamu...">{{ old('description') }}</textarea>
+            <section class="card-surface p-6">
+                <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Akun Login</h2>
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="owner_name" class="label-editorial">Nama Pemilik *</label>
+                        <input id="owner_name" type="text" name="owner_name" value="{{ old('owner_name') }}" required class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="email" class="label-editorial">Email *</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="password" class="label-editorial">Password * (min. 8 karakter)</label>
+                        <input id="password" type="password" name="password" required class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="password_confirmation" class="label-editorial">Konfirmasi Password *</label>
+                        <input id="password_confirmation" type="password" name="password_confirmation" required class="input-editorial">
+                    </div>
+                </div>
+            </section>
 
-                <label>Lokasi</label>
-                <input type="text" name="location" value="{{ old('location') }}" placeholder="Kota, Provinsi">
+            <section class="card-surface p-6">
+                <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Link Toko (Opsional)</h2>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label for="shopee_url" class="label-editorial">Shopee</label>
+                        <input id="shopee_url" type="url" name="shopee_url" value="{{ old('shopee_url') }}" placeholder="https://shopee.co.id/..." class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="tokopedia_url" class="label-editorial">Tokopedia</label>
+                        <input id="tokopedia_url" type="url" name="tokopedia_url" value="{{ old('tokopedia_url') }}" placeholder="https://tokopedia.com/..." class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="instagram_url" class="label-editorial">Instagram</label>
+                        <input id="instagram_url" type="url" name="instagram_url" value="{{ old('instagram_url') }}" placeholder="https://instagram.com/..." class="input-editorial">
+                    </div>
+                </div>
+            </section>
 
-                <label>Nomor WhatsApp *</label>
-                <input type="text" name="whatsapp" value="{{ old('whatsapp') }}" required placeholder="628xxx">
-                @error('whatsapp')<p class="error-msg">{{ $message }}</p>@enderror
-            </div>
-
-            <div class="section">
-                <p class="section-title">Akun Login</p>
-                <label>Nama Pemilik *</label>
-                <input type="text" name="owner_name" value="{{ old('owner_name') }}" required>
-                @error('owner_name')<p class="error-msg">{{ $message }}</p>@enderror
-
-                <label>Email *</label>
-                <input type="email" name="email" value="{{ old('email') }}" required>
-                @error('email')<p class="error-msg">{{ $message }}</p>@enderror
-
-                <label>Password * <span style="font-weight:400;color:#9ca3af">(min. 8 karakter)</span></label>
-                <input type="password" name="password" required>
-                @error('password')<p class="error-msg">{{ $message }}</p>@enderror
-
-                <label>Konfirmasi Password *</label>
-                <input type="password" name="password_confirmation" required>
-            </div>
-
-            <div class="section">
-                <p class="section-title">Link Toko (Opsional)</p>
-                <label>Shopee</label>
-                <input type="url" name="shopee_url" value="{{ old('shopee_url') }}" placeholder="https://shopee.co.id/...">
-
-                <label>Tokopedia</label>
-                <input type="url" name="tokopedia_url" value="{{ old('tokopedia_url') }}" placeholder="https://tokopedia.com/...">
-
-                <label>Instagram</label>
-                <input type="url" name="instagram_url" value="{{ old('instagram_url') }}" placeholder="https://instagram.com/...">
-            </div>
-
-            <button type="submit" class="btn btn-dark">Kirim Pendaftaran →</button>
-            <p class="hint" style="text-align:center;margin-top:12px;">Pendaftaran akan diverifikasi admin dalam 1×24 jam.</p>
+            <button type="submit" class="btn-primary w-full">Kirim Pendaftaran Mitra →</button>
+            <p class="text-center text-xs text-ink-muted">Pendaftaran akan diverifikasi oleh tim admin dalam 1×24 jam.</p>
         </form>
     </div>
-</body>
-</html>
+</x-layouts.public>

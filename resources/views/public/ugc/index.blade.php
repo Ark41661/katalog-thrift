@@ -49,6 +49,7 @@
         .alert-success { background: #dcfce7; color: #166534; padding: 12px; margin-bottom: 20px; border: 1px solid #bbf7d0; font-size: 14px; font-weight: 700; }
         
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

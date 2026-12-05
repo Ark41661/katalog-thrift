@@ -95,6 +95,7 @@
         .quick-links a{padding:10px 16px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);text-decoration:none;font-size:12px;font-weight:600;color:var(--text2);transition:all .15s}
         .quick-links a:hover{background:var(--dark);color:#fff;border-color:var(--dark)}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

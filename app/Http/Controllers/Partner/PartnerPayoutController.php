@@ -21,7 +21,7 @@ class PartnerPayoutController extends Controller
     {
         $partner = $this->partner();
 
-        $payouts = Payout::where('partner_id', $partner->id)->latest()->paginate(20);
+        $payouts = Payout::where('partner_id', $partner->id)->latest()->paginate(20)->withQueryString();
 
         $availableBalance = $this->availableBalance($partner->id);
 

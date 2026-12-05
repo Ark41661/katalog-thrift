@@ -53,6 +53,7 @@
         .toast{position:fixed;bottom:24px;right:24px;background:#111827;color:#fff;padding:12px 20px;font-size:13px;font-weight:600;z-index:999;display:none;}
         @media(max-width:600px){.item-card{flex-wrap:wrap;}.item-actions{flex-direction:row;width:100%;}}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

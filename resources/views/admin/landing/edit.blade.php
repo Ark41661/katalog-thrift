@@ -35,6 +35,7 @@
         .preview-title{font-size:28px;font-weight:900;color:#fff;line-height:.92;margin-bottom:8px;}
         .preview-sub{font-size:14px;color:#9ca3af;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

@@ -31,6 +31,7 @@
         .btn-submit:hover{background:var(--accent-dark);}
         .alert-success{background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     @include('partials.public-nav', ['activeNav' => '', 'storeName' => $storeName])

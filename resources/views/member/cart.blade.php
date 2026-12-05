@@ -53,6 +53,7 @@
         .quick-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
         .quick-links a{font-size:12px;color:var(--text2);text-decoration:none}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

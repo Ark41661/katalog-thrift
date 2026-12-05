@@ -19,7 +19,7 @@ class AdminPartnerController extends Controller
         $partners = Partner::with('user')
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->latest()
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('admin.partners.index', [
             'partners'      => $partners,

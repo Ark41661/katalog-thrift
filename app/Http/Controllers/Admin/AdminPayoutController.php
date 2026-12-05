@@ -17,7 +17,7 @@ class AdminPayoutController extends Controller
         $payouts = Payout::with('partner')
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.payouts.index', [
             'payouts'      => $payouts,

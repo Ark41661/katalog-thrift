@@ -10,7 +10,7 @@ class PartnerNotificationController extends Controller
     public function index(): View
     {
         $partner = auth('partner')->user()->partner;
-        $notifications = $partner->user->notifications()->latest()->paginate(20);
+        $notifications = $partner->user->notifications()->latest()->paginate(20)->withQueryString();
 
         return view('partner.notifications', [
             'partner'       => $partner,

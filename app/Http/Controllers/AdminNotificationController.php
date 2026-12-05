@@ -9,7 +9,7 @@ class AdminNotificationController extends Controller
 {
     public function index(): View
     {
-        $notifications = auth()->user()->notifications()->latest()->paginate(20);
+        $notifications = auth()->user()->notifications()->latest()->paginate(20)->withQueryString();
         return view('admin.notifications', [
             'storeName'     => config('catalog.store_name'),
             'notifications' => $notifications,

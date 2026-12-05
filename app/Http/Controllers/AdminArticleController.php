@@ -30,7 +30,7 @@ class AdminArticleController extends Controller
     public function index(): View
     {
         return view('admin.articles.index', [
-            'articles'  => Article::latest()->paginate(20),
+            'articles'  => Article::latest()->paginate(20)->withQueryString(),
             'storeName' => $this->storeName(),
         ]);
     }

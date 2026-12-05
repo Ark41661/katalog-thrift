@@ -12,7 +12,7 @@ class OrderController extends Controller
         $orders = Order::with('items')
             ->where('user_id', auth()->id())
             ->latest()
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('member.orders', [
             'orders'    => $orders,

@@ -21,6 +21,7 @@
         .link-back:hover{color:#111827;}
         .success-box{background:#dcfce7;color:#166534;padding:12px;font-size:13px;border:1px solid #bbf7d0;margin-bottom:16px;word-break:break-all;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

@@ -53,7 +53,7 @@ class AdminDashboardController extends Controller
         $orders = Order::with(['user', 'items.product.partner'])
             ->when($status !== 'all', fn($q) => $q->where('status', $status))
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.orders.index', [
             'orders'      => $orders,

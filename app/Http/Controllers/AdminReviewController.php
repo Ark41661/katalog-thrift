@@ -13,7 +13,7 @@ class AdminReviewController extends Controller
     {
         $reviews = Review::with(['user', 'product.partner'])
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.reviews.index', [
             'reviews'   => $reviews,

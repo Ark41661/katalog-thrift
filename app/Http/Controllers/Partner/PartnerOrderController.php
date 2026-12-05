@@ -17,7 +17,7 @@ class PartnerOrderController extends Controller
         $orders = Order::whereHas('items.product', fn($q) => $q->where('partner_id', $partnerId))
             ->with(['items' => fn($q) => $q->whereHas('product', fn($pq) => $pq->where('partner_id', $partnerId)), 'items.product', 'user'])
             ->latest()
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('partner.orders.index', ['orders' => $orders]);
     }

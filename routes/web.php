@@ -333,3 +333,6 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::get('/analitik', [AdminDashboardController::class, 'analytics'])->name('admin.analytics');
     });
 });
+
+// SEO Sitemap
+Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');

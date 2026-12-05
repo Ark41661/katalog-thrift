@@ -26,6 +26,7 @@
         .empty-chat{text-align:center;padding:40px 20px;color:#6b7280;font-size:14px;}
         .system-msg{text-align:center;font-size:12px;color:#9ca3af;padding:8px 0;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

@@ -89,6 +89,7 @@
         @media(max-width:1024px){.cinematic-grid{grid-template-columns:1fr 1fr;}}
         @media(max-width:640px){.cinematic-grid{grid-template-columns:1fr;}}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
 @include('partials.public-nav', ['activeNav' => 'lookbook', 'storeName' => $storeName])

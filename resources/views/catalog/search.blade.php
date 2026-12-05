@@ -1,105 +1,125 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cari: {{ $query ?? 'Semua Produk' }} - {{ $storeName }}</title>
-    <meta name="description" content="Cari produk thrift fashion di {{ $storeName }}. Temukan hoodie, jaket, kaos, celana dan banyak lagi.">
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#f7f7f5;color:#111827;}
-        :root{--border:#e5e7eb;--muted:#6b7280;--accent:#dc2626;--dark:#111827;}
-        .topbar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.95);border-bottom:1px solid var(--border);backdrop-filter:blur(8px);}
-        .topbar-inner{width:min(1280px,94%);margin:0 auto;display:flex;justify-content:space-between;align-items:center;height:56px;gap:12px;}
-        .topbar-brand{font-size:17px;font-weight:900;letter-spacing:2px;flex-shrink:0;text-decoration:none;color:#111827;}
-        .topbar-nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
-        .topbar-nav a{font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;}
-        .hero{background:var(--dark);padding:32px 0;}
-        .hero-inner{width:min(1280px,94%);margin:0 auto;}
-        .hero h1{font-size:clamp(28px,4vw,48px);font-weight:900;color:#fff;line-height:.92;}
-        .hero p{color:#9ca3af;font-size:15px;margin-top:8px;}
-        .search-box{margin-top:20px;display:flex;gap:0;max-width:560px;}
-        .search-box input{flex:1;padding:14px 16px;border:0;font-size:15px;font-family:inherit;background:#fff;}
-        .search-box button{padding:14px 24px;background:var(--accent);color:#fff;border:0;font-size:14px;font-weight:700;cursor:pointer;}
-        .main{width:min(1280px,94%);margin:28px auto 60px;}
-        .result-count{font-size:14px;color:var(--muted);margin-bottom:20px;}
-        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
-        .card{background:#fff;border:1px solid var(--border);overflow:hidden;display:block;text-decoration:none;color:inherit;}
-        .card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;}
-        .card-body{padding:12px;}
-        .card-brand{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
-        .card-name{font-size:14px;font-weight:700;margin-bottom:6px;}
-        .card-price{font-size:16px;font-weight:900;color:var(--accent);}
-        .card-store{font-size:12px;color:#1d4ed8;margin-top:4px;}
-        .empty{text-align:center;padding:60px 20px;color:var(--muted);}
-        .empty h2{font-size:24px;color:#111827;margin-bottom:8px;}
-        .empty a{color:var(--accent);font-weight:700;}
-    </style>
-</head>
-<body>
-    @include('partials.public-nav', ['activeNav' => 'katalog', 'storeName' => $storeName])
+<x-layouts.public
+    :title="'Cari: ' . ($query ?: 'Semua Produk')"
+    description="Cari produk thrift & preloved fashion dari berbagai toko mitra terkurasi."
+    active-nav="katalog"
+    :store-name="$storeName"
+>
+    <section class="bg-charcoal py-10 text-[#FAFAF9] sm:py-12">
+        <div class="container-editorial">
+            <p class="text-xs font-bold tracking-[0.22em] text-[#D6D3D1] uppercase">Pencarian Katalog</p>
+            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Cari Produk Thrift</h1>
+            <p class="mt-2 max-w-xl text-sm text-[#E7E5E4]">Temukan hoodie, jaket, kaos, celana, atau brand favoritmu dari berbagai toko mitra.</p>
 
-    <section class="hero">
-        <div class="hero-inner">
-            <h1>CARI PRODUK</h1>
-            <p>Temukan produk thrift favoritmu dari berbagai toko mitra.</p>
-            <form class="search-box" action="{{ route('search.index') }}" method="GET">
-                <input type="text" name="q" value="{{ $query }}" placeholder="Cari hoodie, jaket, brand Nike..." autofocus>
-                <button type="submit">Cari</button>
+            <form action="{{ route('search.index') }}" method="GET" role="search" class="relative mt-6 max-w-2xl">
+                <div class="flex overflow-hidden rounded-full border border-charcoal-soft bg-surface shadow-sm">
+                    <label for="search-page-input" class="sr-only">Kata kunci pencarian</label>
+                    <input
+                        id="search-page-input"
+                        type="search"
+                        name="q"
+                        value="{{ $query }}"
+                        placeholder="Ketik hoodie, jaket, Carhartt, Nike..."
+                        autocomplete="off"
+                        class="min-h-[50px] flex-1 bg-transparent px-5 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                    >
+                    <button type="submit" class="min-h-[50px] bg-accent px-7 text-sm font-bold text-white transition-colors hover:bg-accent-hover">
+                        Cari
+                    </button>
+                </div>
+                <div id="live-search-results" class="absolute inset-x-0 top-full z-30 mt-2 hidden overflow-hidden rounded-2xl border border-border bg-surface text-ink shadow-xl"></div>
             </form>
         </div>
     </section>
 
-    <div class="main">
-        @if($query)
-            <p class="result-count">{{ $products->count() }} hasil untuk "<strong>{{ $query }}</strong>"</p>
-        @endif
+    <div class="container-editorial py-10">
+        @if($query !== '')
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-ink-muted tabular-nums">
+                    Menemukan <strong class="font-bold text-ink">{{ $products?->total() ?? 0 }}</strong> hasil untuk
+                    "<strong class="font-bold text-ink">{{ $query }}</strong>"
+                </p>
+                <a href="{{ route('catalog.index') }}" class="text-xs font-bold text-accent hover:underline">Lihat semua katalog →</a>
+            </div>
 
-        @if($products->isEmpty())
-            <div class="empty">
-                @if($query)
-                    <h2>Tidak ada hasil</h2>
-                    <p>Coba gunakan kata kunci lain atau <a href="{{ route('catalog.index') }}">lihat semua produk</a>.</p>
-                @else
-                    <h2>Cari produk</h2>
-                    <p>Ketik kata kunci di atas untuk mulai mencari.</p>
-                @endif
-            </div>
+            @if(!$products || $products->isEmpty())
+                <x-empty-state
+                    icon="🔍"
+                    title="Tidak ada produk ditemukan"
+                    :description="'Kami tidak menemukan produk dengan kata kunci ' . $query . '. Coba kata kunci lebih umum atau jelajahi katalog.'"
+                >
+                    <a href="{{ route('catalog.index') }}" class="btn-primary">Jelajahi Katalog</a>
+                </x-empty-state>
+            @else
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    @foreach($products as $product)
+                        <x-product-card
+                            :product="$product"
+                            :wishlist-ids="$wishlistIds ?? []"
+                            :whatsapp-number="$whatsappNumber"
+                        />
+                    @endforeach
+                </div>
+
+                {{ $products->links() }}
+            @endif
         @else
-            <div class="grid">
-                @foreach($products as $product)
-                <a href="{{ route('catalog.show', $product->slug) }}" class="card">
-                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" loading="lazy">
-                    <div class="card-body">
-                        <p class="card-brand">{{ $product->brand }}</p>
-                        <p class="card-name">{{ $product->name }}</p>
-                        <p class="card-price">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
-                        @if($product->partner)<p class="card-store">🏪 {{ $product->partner->store_name }}</p>@endif
-                    </div>
-                </a>
-                @endforeach
-            </div>
+            <x-empty-state
+                icon="✨"
+                title="Mulai cari item favoritmu"
+                description="Ketik nama produk, jenis pakaian, atau brand di kolom pencarian di atas."
+            >
+                <a href="{{ route('catalog.index') }}" class="btn-charcoal">Lihat Semua Koleksi</a>
+            </x-empty-state>
         @endif
     </div>
 
+    @push('scripts')
     <script>
-        // Live search
-        const searchInput = document.querySelector('.search-box input');
-        if (searchInput) {
-            let timeout;
-            searchInput.addEventListener('input', function() {
-                clearTimeout(timeout);
-                timeout = setTimeout(() => {
-                    if (this.value.length >= 2) {
-                        fetch('{{ route("search.ajax") }}?q=' + encodeURIComponent(this.value))
-                            .then(r => r.json())
-                            .then(data => {
-                                // Minimal live preview
-                            });
+        document.addEventListener('DOMContentLoaded', () => {
+            const input = document.getElementById('search-page-input');
+            const box = document.getElementById('live-search-results');
+            if (!input || !box) return;
+
+            let timer;
+            input.addEventListener('input', () => {
+                clearTimeout(timer);
+                const val = input.value.trim();
+                if (val.length < 2) {
+                    box.classList.add('hidden');
+                    box.innerHTML = '';
+                    return;
+                }
+                timer = setTimeout(async () => {
+                    try {
+                        const res = await fetch('{{ route("search.ajax") }}?q=' + encodeURIComponent(val));
+                        const items = await res.json();
+                        if (!Array.isArray(items) || items.length === 0) {
+                            box.classList.add('hidden');
+                            return;
+                        }
+                        box.innerHTML = items.map((item) => `
+                            <a href="/produk/${encodeURIComponent(item.slug)}" class="flex items-center gap-3 border-b border-border px-4 py-3 text-sm transition-colors last:border-b-0 hover:bg-canvas">
+                                <img src="${item.image}" alt="" class="h-12 w-10 rounded-md object-cover bg-surface-muted" loading="lazy">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate font-bold text-ink">${item.name}</p>
+                                    <p class="text-xs text-ink-muted">${item.brand ?? ''}</p>
+                                </div>
+                                <span class="shrink-0 font-extrabold text-accent tabular-nums">${item.price}</span>
+                            </a>
+                        `).join('');
+                        box.classList.remove('hidden');
+                    } catch {
+                        box.classList.add('hidden');
                     }
-                }, 400);
+                }, 300);
             });
-        }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#live-search-results') && e.target !== input) {
+                    box.classList.add('hidden');
+                }
+            });
+        });
     </script>
-</body>
-</html>
+    @endpush
+</x-layouts.public>

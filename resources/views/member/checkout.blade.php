@@ -95,6 +95,7 @@
         .load{display:none;font-size:12px;color:#888;margin-top:6px}
         .sticky-total{display:none}@media(max-width:860px){.sticky-total{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e5e5;padding:10px 16px;z-index:200;align-items:center;justify-content:space-between;gap:10px}.sticky-total .st-val{font-size:16px;font-weight:900}.sticky-total .btn{width:auto;padding:10px 20px;font-size:13px}body{padding-bottom:60px}}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
 <div class="header">

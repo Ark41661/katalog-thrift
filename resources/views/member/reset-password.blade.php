@@ -18,6 +18,7 @@
         .btn{width:100%;padding:13px;background:#111827;color:#fff;border:0;font-size:14px;font-weight:700;cursor:pointer;margin-top:20px;}
         .error-box{background:#fee2e2;color:#991b1b;padding:12px;font-size:13px;margin-bottom:16px;border:1px solid #fecaca;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

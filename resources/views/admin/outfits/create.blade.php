@@ -62,6 +62,7 @@
         .hotspot-product-btn.active{background:#dc2626;color:#fff;border-color:#dc2626;}
         .hotspot-product-btn.placed{border-color:#16a34a;color:#16a34a;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

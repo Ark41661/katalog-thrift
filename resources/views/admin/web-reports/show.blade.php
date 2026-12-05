@@ -31,6 +31,7 @@
         form.logout-form button{background:none;border:0;color:#94a3b8;font-size:13px;font-weight:600;cursor:pointer;}
         .message-box{background:#f9fafb;border:1px solid #e5e7eb;padding:16px;font-size:14px;line-height:1.6;white-space:pre-wrap;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

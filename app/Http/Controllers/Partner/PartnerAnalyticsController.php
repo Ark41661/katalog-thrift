@@ -70,12 +70,17 @@ class PartnerAnalyticsController extends Controller
         $waToOrderRate = $totalWaClicks > 0 ? round(($totalOrders / $totalWaClicks) * 100, 2) : 0;
         $viewToOrderRate = $totalViews > 0 ? round(($totalOrders / $totalViews) * 100, 2) : 0;
 
-        // Monthly sales trend (last 6 months)
+        // Monthly sales trend (last 6 months, compatible with MySQL/TiDB & SQLite)
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $monthExpr = $driver === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
         $monthlySales = OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
             ->whereHas('order', fn($q) => $q->where('status', '!=', 'pending'))
             ->whereBetween('created_at', [now()->subMonths(6)->startOfMonth(), now()->endOfMonth()])
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(subtotal) as sales, SUM(partner_earnings) as earnings, COUNT(DISTINCT order_id) as orders")
-            ->groupBy('month')
+            ->selectRaw("{$monthExpr} as month, SUM(subtotal) as sales, SUM(partner_earnings) as earnings, COUNT(DISTINCT order_id) as orders")
+            ->groupByRaw($monthExpr)
             ->orderBy('month')
             ->get();
 

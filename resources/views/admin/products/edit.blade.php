@@ -31,6 +31,7 @@
         .form-actions { display: flex; gap: 10px; margin-top: 4px; }
         .preview-img { margin-top: 8px; max-width: 200px; max-height: 160px; object-fit: cover; border: 1px solid #e5e7eb; }
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <main class="container">

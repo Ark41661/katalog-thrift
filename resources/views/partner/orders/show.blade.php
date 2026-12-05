@@ -1,267 +1,162 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pesanan #{{ $order->order_number }} - {{ auth('partner')->user()->partner->store_name }}</title>
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#f3f4f6;color:#111827}
-        .sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:#111827;padding:24px 0;overflow-y:auto}
-        .sidebar-brand{padding:0 20px 20px;border-bottom:1px solid #1f2937}
-        .sidebar-brand .name{font-size:14px;font-weight:900;letter-spacing:1px;color:#fff}
-        .sidebar-brand .role{font-size:11px;color:#6b7280;margin-top:2px}
-        .sidebar-nav{padding:16px 0}
-        .sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:600;color:#9ca3af;text-decoration:none;transition:background .15s,color .15s}
-        .sidebar-nav a:hover,.sidebar-nav a.active{background:#1f2937;color:#fff}
-        .sidebar-nav .nav-icon{font-size:16px;width:20px;text-align:center}
-        .sidebar-footer{position:absolute;bottom:0;left:0;right:0;padding:16px 20px;border-top:1px solid #1f2937}
-        .main{margin-left:220px;padding:28px 32px}
-        .page-header{margin-bottom:24px}
-        .page-header h1{font-size:24px;font-weight:900}
-        .page-header p{color:#6b7280;font-size:14px;margin-top:4px}
-        .alert-success{background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0}
-        .alert-error{background:#fee2e2;color:#991b1b;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #fecaca}
-        .card{background:#fff;border:1px solid #e5e7eb;padding:24px;margin-bottom:20px}
-        .card-title{font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#6b7280;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #f1f5f9}
-        .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-        .info-item .label{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
-        .info-item .value{font-size:14px;font-weight:700}
-        .badge{display:inline-block;padding:6px 14px;font-size:12px;font-weight:700;border-radius:6px}
-        .badge-pending{background:#fef3c7;color:#92400e}
-        .badge-paid{background:#dbeafe;color:#1e40af}
-        .badge-processed{background:#e0e7ff;color:#3730a3}
-        .badge-shipped{background:#ede9fe;color:#5b21b6}
-        .badge-delivered{background:#dcfce7;color:#166534}
-        .badge-cancelled{background:#fee2e2;color:#991b1b}
-        .btn{display:inline-block;padding:10px 20px;font-size:13px;font-weight:700;text-decoration:none;border:0;cursor:pointer;border-radius:6px;transition:all .15s}
-        .btn-primary{background:#111827;color:#fff}
-        .btn-primary:hover{background:#1f2937}
-        .btn-success{background:#16a34a;color:#fff}
-        .btn-success:hover{background:#15803d}
-        .btn-warning{background:#f59e0b;color:#fff}
-        .btn-warning:hover{background:#d97706}
-        .btn-outline{background:#fff;color:#111827;border:1px solid #e5e7eb}
-        .btn-outline:hover{background:#f9fafb}
-        .order-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
-        .order-item:last-child{border-bottom:0}
-        .order-item img{width:60px;height:75px;object-fit:cover;border-radius:6px;flex-shrink:0}
-        .order-item .oi-info{flex:1}
-        .order-item .oi-name{font-weight:700}
-        .order-item .oi-meta{color:#6b7280;font-size:12px;margin-top:2px}
-        .order-item .oi-price{font-weight:700;color:#dc2626}
-        .total-row{display:flex;justify-content:space-between;font-size:20px;font-weight:900;padding-top:16px;border-top:2px solid #111827;margin-top:12px}
-        .action-bar{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-        .timeline{display:flex;gap:0;margin-bottom:24px}
-        .tl-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;min-width:70px}
-        .tl-step:not(:last-child)::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:3px;background:#e5e7eb;z-index:0}
-        .tl-step.done:not(:last-child)::after{background:#16a34a}
-        .tl-step.active:not(:last-child)::after{background:#f59e0b}
-        .tl-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:3px solid #e5e7eb;background:#fff;z-index:1}
-        .tl-step.done .tl-dot{border-color:#16a34a;background:#16a34a;color:#fff}
-        .tl-step.active .tl-dot{border-color:#f59e0b;background:#f59e0b;color:#fff}
-        .tl-label{font-size:10px;font-weight:600;color:#6b7280;margin-top:6px;text-align:center;white-space:nowrap}
-        .tl-step.done .tl-label{color:#16a34a}
-        .tl-step.active .tl-label{color:#d97706}
-        .back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:#6b7280;text-decoration:none;margin-bottom:16px}
-        .back-link:hover{color:#111827}
-        form.logout-form button{background:none;border:0;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;padding:0}
-        form.logout-form button:hover{color:#fff}
-        .customer-info{background:#f9fafb;border-radius:6px;padding:12px 16px;margin-top:12px;font-size:13px}
-        .customer-info div{margin-bottom:4px}
-        .customer-info .ci-label{color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
-    </style>
-</head>
-<body>
-    <aside class="sidebar">
-        <div class="sidebar-brand">
-            <div class="name">{{ auth('partner')->user()->partner->store_name }}</div>
-            <div class="role">Portal Mitra</div>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="{{ route('partner.dashboard') }}"><span class="nav-icon">📊</span> Dashboard</a>
-            <a href="{{ route('partner.products.index') }}"><span class="nav-icon">📦</span> Produk Saya</a>
-            <a href="{{ route('partner.products.create') }}"><span class="nav-icon">➕</span> Tambah Produk</a>
-            <a href="{{ route('partner.orders.index') }}" class="active"><span class="nav-icon">📋</span> Pesanan</a>
-            <a href="{{ route('partner.sales.index') }}"><span class="nav-icon">💰</span> Laporan Penjualan</a>
-            <a href="{{ route('partner.analytics') }}"><span class="nav-icon">📈</span> Analitik</a>
-            <a href="{{ route('partner.payouts.index') }}"><span class="nav-icon">💳</span> Pencairan Dana</a>
-            <a href="{{ route('partner.questions.index') }}"><span class="nav-icon">❓</span> Pertanyaan</a>
-            <a href="{{ route('partner.chat.index') }}"><span class="nav-icon">💬</span> Chat Pelanggan</a>
-            <a href="{{ route('partner.notifications') }}"><span class="nav-icon">🔔</span> Notifikasi</a>
-            <a href="{{ route('partner.profile') }}"><span class="nav-icon">🏪</span> Profil Toko</a>
-            <a href="{{ route('partners.show', auth('partner')->user()->partner->store_slug) }}" target="_blank"><span class="nav-icon">👁</span> Lihat Toko</a>
-        </nav>
-        <div class="sidebar-footer">
-            <form method="POST" action="{{ route('partner.logout') }}" class="logout-form">
-                @csrf
-                <button type="submit">⬅ Logout</button>
-            </form>
-        </div>
-    </aside>
+@php
+    $partnerModel = auth('partner')->user()->partner;
+    $steps = ['pending' => '📝', 'paid' => '💰', 'processed' => '🔄', 'shipped' => '📦', 'delivered' => '🎉'];
+    $labels = ['pending' => 'Pesanan Baru', 'paid' => 'Dibayar', 'processed' => 'Diproses', 'shipped' => 'Dikirim', 'delivered' => 'Selesai'];
+    $statusOrder = array_keys($steps);
+    $curIdx = array_search($order->status, $statusOrder, true);
+    $nextStatus = match($order->status) {
+        'pending'   => ['label' => 'Konfirmasi Pembayaran', 'cls' => 'btn-sage'],
+        'paid'      => ['label' => 'Proses Pesanan',        'cls' => 'btn-charcoal'],
+        'processed' => ['label' => 'Kirim Pesanan',         'cls' => 'btn-primary'],
+        'shipped'   => ['label' => 'Tandai Selesai',        'cls' => 'btn-sage'],
+        default     => null,
+    };
+    $commissionItems = $order->items->filter(fn($item) => $item->product && $item->product->partner_id === $partnerModel->id);
+    $subtotal = $commissionItems->sum('subtotal');
+    $commission = $commissionItems->sum('commission_amount');
+    $earnings = $commissionItems->sum('partner_earnings');
+@endphp
+<x-layouts.dashboard
+    role="partner"
+    :partner="$partnerModel"
+    :brand-name="$partnerModel->store_name"
+    :title="'Pesanan #' . $order->order_number"
+    :subtitle="'Dibuat ' . $order->created_at->format('d M Y, H:i')"
+    active="orders"
+>
+    <x-slot:actions>
+        <a href="{{ route('partner.orders.index') }}" class="btn-secondary">← Semua Pesanan</a>
+    </x-slot:actions>
 
-    <main class="main">
-        <a href="{{ route('partner.orders.index') }}" class="back-link">← Kembali ke Pesanan</a>
-
-        <div class="page-header">
-            <h1>Pesanan #{{ $order->order_number }}</h1>
-            <p>Dibuat {{ $order->created_at->format('d M Y, H:i') }}</p>
-        </div>
-
-        @if(session('success'))
-            <div class="alert-success">{{ session('success') }}</div>
-        @endif
-        @if(session('error'))
-            <div class="alert-error">{{ session('error') }}</div>
-        @endif
-
-        {{-- Timeline --}}
-        @php
-            $steps = ['pending' => '📝', 'paid' => '💰', 'processed' => '🔄', 'shipped' => '📦', 'delivered' => '🎉'];
-            $labels = ['pending' => 'Pesanan Baru', 'paid' => 'Dibayar', 'processed' => 'Diproses', 'shipped' => 'Dikirim', 'delivered' => 'Selesai'];
-            $found = false;
-        @endphp
-        <div class="card">
-            <div class="card-title">Status Pesanan</div>
-            <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-                <span class="badge badge-{{ $order->status }}">{{ $labels[$order->status] ?? $order->status }}</span>
-                @if($order->paid_at)
-                    <span style="font-size:12px;color:#6b7280;">Dibayar {{ $order->paid_at->format('d M H:i') }}</span>
-                @endif
+    <div class="max-w-4xl space-y-6">
+        {{-- STATUS TIMELINE --}}
+        <section class="card-surface p-5 sm:p-6">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <h2 class="text-xs font-extrabold tracking-widest text-ink-muted uppercase">Status Pesanan</h2>
+                <div class="flex items-center gap-2">
+                    <span class="rounded-full bg-surface-muted px-3 py-1 text-xs font-bold text-ink uppercase">{{ $labels[$order->status] ?? $order->status }}</span>
+                    @if($order->paid_at)
+                        <span class="text-xs text-ink-muted">Dibayar {{ $order->paid_at->format('d M H:i') }}</span>
+                    @endif
+                </div>
             </div>
-            <div class="timeline">
+
+            <ol class="grid grid-cols-5 gap-2">
                 @foreach($steps as $key => $icon)
                     @php
-                        $orderStatus = $order->status;
-                        $statusOrder = array_keys($steps);
-                        $idx = array_search($key, $statusOrder);
-                        $cur = array_search($orderStatus, $statusOrder);
-                        $isDone = $idx < $cur;
-                        $isActive = $idx === $cur;
-                        if ($idx === 0) $isDone = true;
+                        $idx = array_search($key, $statusOrder, true);
+                        $isDone = $curIdx !== false && ($idx < $curIdx || $idx === 0);
+                        $isActive = $curIdx !== false && $idx === $curIdx;
                     @endphp
-                    <div class="tl-step {{ $isDone ? 'done' : '' }} {{ $isActive ? 'active' : '' }}">
-                        <div class="tl-dot">{{ $icon }}</div>
-                        <div class="tl-label">{{ $labels[$key] }}</div>
+                    <li class="flex flex-col items-center text-center">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-base {{ $isActive ? 'border-accent bg-accent text-white' : ($isDone ? 'border-sage bg-sage text-white' : 'border-border bg-canvas text-ink-muted') }}">
+                            {{ $icon }}
+                        </span>
+                        <span class="mt-2 text-[11px] font-bold {{ $isActive ? 'text-accent' : ($isDone ? 'text-sage' : 'text-ink-muted') }}">{{ $labels[$key] }}</span>
+                    </li>
+                @endforeach
+            </ol>
+
+            <div class="mt-6 border-t border-border pt-4">
+                @if($nextStatus)
+                    <form method="POST" action="{{ route('partner.orders.update-status', $order) }}">
+                        @csrf
+                        @method('PUT')
+                        <button type="submit" class="{{ $nextStatus['cls'] }}">{{ $nextStatus['label'] }} →</button>
+                    </form>
+                @else
+                    <p class="text-sm font-semibold text-sage">✓ Pesanan sudah selesai.</p>
+                @endif
+            </div>
+        </section>
+
+        {{-- ITEMS --}}
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="mb-4 border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Item Pesanan</h2>
+            <div class="divide-y divide-border">
+                @foreach($order->items as $item)
+                    <div class="flex items-center gap-3.5 py-3">
+                        <img
+                            src="{{ $item->product_image ? (\Illuminate\Support\Str::startsWith($item->product_image, 'http') ? $item->product_image : \Illuminate\Support\Facades\Storage::url($item->product_image)) : '' }}"
+                            alt="{{ $item->product_name }}"
+                            loading="lazy"
+                            width="56"
+                            height="70"
+                            class="h-16 w-14 shrink-0 rounded-lg border border-border bg-surface-muted object-cover"
+                        >
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-ink">{{ $item->product_name }}</p>
+                            <p class="text-xs text-ink-muted">Size {{ $item->size ?? '—' }} × {{ $item->quantity }}</p>
+                        </div>
+                        <p class="shrink-0 font-bold text-accent tabular-nums">Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</p>
                     </div>
                 @endforeach
             </div>
 
-            @php
-                $nextStatus = match($order->status) {
-                    'pending' => ['status' => 'paid', 'label' => 'Konfirmasi Pembayaran', 'icon' => '💰', 'class' => 'btn-success'],
-                    'paid' => ['status' => 'processed', 'label' => 'Proses Pesanan', 'icon' => '🔄', 'class' => 'btn-warning'],
-                    'processed' => ['status' => 'shipped', 'label' => 'Kirim Pesanan', 'icon' => '📦', 'class' => 'btn-primary'],
-                    'shipped' => ['status' => 'delivered', 'label' => 'Tandai Selesai', 'icon' => '🎉', 'class' => 'btn-success'],
-                    default => null,
-                };
-            @endphp
-            @if($nextStatus)
-            <div class="action-bar">
-                <form method="POST" action="{{ route('partner.orders.update-status', $order) }}">
-                    @csrf
-                    @method('PUT')
-                    <button type="submit" class="btn {{ $nextStatus['class'] }}">{{ $nextStatus['icon'] }} {{ $nextStatus['label'] }}</button>
-                </form>
-            </div>
-            @else
-                <p style="color:#6b7280;font-size:13px;margin-top:8px;">✅ Pesanan sudah selesai.</p>
-            @endif
-        </div>
-
-        {{-- Items --}}
-        <div class="card">
-            <div class="card-title">Item Pesanan</div>
-            @foreach($order->items as $item)
-            <div class="order-item">
-                <img src="{{ $item->product_image ? (\Str::startsWith($item->product_image, 'http') ? $item->product_image : \Illuminate\Support\Facades\Storage::url($item->product_image)) : 'https://placehold.co/60x75?text=N/A' }}" alt="{{ $item->product_name }}">
-                <div class="oi-info">
-                    <div class="oi-name">{{ $item->product_name }}</div>
-                    <div class="oi-meta">{{ $item->size }} × {{ $item->quantity }}</div>
-                </div>
-                <div class="oi-price">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</div>
-            </div>
-            @endforeach
-            @if($order->shipping_cost > 0)
-            <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b7280;padding:8px 0;border-top:1px solid #f1f5f9;">
-                <span>Ongkos Kirim 🏍 Kurir Toko ({{ $order->distance_km }} km)</span>
-                <span>Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</span>
-            </div>
-            @endif
-            @if($order->expedition_cost > 0)
-            <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b7280;padding:8px 0;">
-                <span>Ongkos Ekspedisi 🚚 {{ $order->expedition_courier ? strtoupper(str_replace('_', ' ', $order->expedition_courier)) : '' }}</span>
-                <span>Rp {{ number_format($order->expedition_cost, 0, ',', '.') }}</span>
-            </div>
-            @endif
-            <div class="total-row">
-                <span>Total</span>
-                <span>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
-            </div>
-        </div>
-
-        {{-- Commission / Invoice --}}
-        @php
-            $commissionItems = $order->items->filter(function($item) {
-                return $item->product && $item->product->partner_id === auth('partner')->user()->partner->id;
-            });
-            $subtotal = $commissionItems->sum('subtotal');
-            $commission = $commissionItems->sum('commission_amount');
-            $earnings = $commissionItems->sum('partner_earnings');
-        @endphp
-        <div class="card">
-            <div class="card-title">💰 Ringkasan Komisi & Invoice</div>
-            <table style="width:100%;border-collapse:collapse;">
-                <thead><tr><th style="text-align:left;padding:8px;font-size:12px;border-bottom:1px solid #f1f5f9;">Item</th><th style="text-align:right;padding:8px;font-size:12px;border-bottom:1px solid #f1f5f9;">Subtotal</th><th style="text-align:right;padding:8px;font-size:12px;border-bottom:1px solid #f1f5f9;">Komisi ({{ auth('partner')->user()->partner->commission_rate }}%)</th><th style="text-align:right;padding:8px;font-size:12px;border-bottom:1px solid #f1f5f9;">Pendapatan</th></tr></thead>
-                <tbody>
-                    @foreach($commissionItems as $item)
-                    <tr>
-                        <td style="padding:8px;font-size:13px;">{{ $item->product_name }} × {{ $item->quantity }}</td>
-                        <td style="padding:8px;font-size:13px;text-align:right;">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
-                        <td style="padding:8px;font-size:13px;text-align:right;color:#dc2626;">-Rp {{ number_format($item->commission_amount, 0, ',', '.') }}</td>
-                        <td style="padding:8px;font-size:13px;text-align:right;color:#059669;font-weight:700;">Rp {{ number_format($item->partner_earnings, 0, ',', '.') }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr style="border-top:2px solid #111827;">
-                        <td style="padding:10px 8px;font-weight:900;">Total</td>
-                        <td style="padding:10px 8px;text-align:right;font-weight:900;">Rp {{ number_format($subtotal, 0, ',', '.') }}</td>
-                        <td style="padding:10px 8px;text-align:right;color:#dc2626;font-weight:900;">-Rp {{ number_format($commission, 0, ',', '.') }}</td>
-                        <td style="padding:10px 8px;text-align:right;color:#059669;font-weight:900;font-size:16px;">Rp {{ number_format($earnings, 0, ',', '.') }}</td>
-                    </tr>
-                </tfoot>
-            </table>
-            <div style="margin-top:12px;font-size:12px;color:#6b7280;">
-                Komisi platform {{ auth('partner')->user()->partner->commission_rate }}% otomatis dipotong dari setiap transaksi.
-            </div>
-        </div>
-
-        {{-- Customer Info --}}
-        <div class="card">
-            <div class="card-title">Informasi Pelanggan</div>
-            <div class="customer-info">
-                <div><span class="ci-label">Nama</span><br><strong>{{ $order->recipient }}</strong></div>
-                <div><span class="ci-label">No. HP</span><br><strong>{{ $order->phone }}</strong></div>
-                <div><span class="ci-label">Alamat</span><br><strong>{{ $order->address }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</strong></div>
-                <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">
-                    <span class="ci-label">Zona Kirim</span><br><strong>{{ ucfirst(str_replace('_', ' ', $order->delivery_zone)) }}</strong>
-                </div>
-                <div style="margin-top:4px;">
-                    <span class="ci-label">Pembayaran</span><br><strong style="{{ $order->payment_method === 'cod' ? 'color:#16a34a;' : '' }}">{{ $order->payment_method === 'cod' ? '💵 COD' : '🏦 Transfer' }}</strong>
-                </div>
-                <div style="margin-top:4px;">
-                    <span class="ci-label">Kurir</span><br><strong>{{ $order->courier_type === 'ekspedisi' ? '🚚 Ekspedisi' . ($order->expedition_courier ? ' (' . strtoupper(str_replace('_', ' ', $order->expedition_courier)) . ')' : '') : '🏍 Kurir Toko' }}</strong>
-                </div>
-                @if($order->notes)
-                <div style="margin-top:4px;"><span class="ci-label">Catatan</span><br><strong>{{ $order->notes }}</strong></div>
+            <div class="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+                @if($order->shipping_cost > 0)
+                    <div class="flex justify-between text-ink-muted">
+                        <span>Ongkos Kirim Kurir Toko ({{ $order->distance_km }} km)</span>
+                        <span class="tabular-nums">Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</span>
+                    </div>
                 @endif
+                @if($order->expedition_cost > 0)
+                    <div class="flex justify-between text-ink-muted">
+                        <span>Ongkos Ekspedisi {{ $order->expedition_courier ? strtoupper(str_replace('_', ' ', $order->expedition_courier)) : '' }}</span>
+                        <span class="tabular-nums">Rp {{ number_format((float) $order->expedition_cost, 0, ',', '.') }}</span>
+                    </div>
+                @endif
+                <div class="flex justify-between border-t border-charcoal pt-2.5 text-lg font-extrabold text-ink">
+                    <span>Total Pesanan</span>
+                    <span class="tabular-nums">Rp {{ number_format((float) $order->total_amount, 0, ',', '.') }}</span>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div style="margin-top:8px;">
-            <a href="{{ route('partner.orders.index') }}" class="btn btn-outline">← Kembali</a>
-        </div>
-    </main>
-</body>
-</html>
+        {{-- COMMISSION SUMMARY --}}
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="mb-4 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Ringkasan Komisi & Pendapatan</h2>
+            <div class="table-wrap">
+                <table class="table-editorial">
+                    <thead>
+                        <tr><th>Item</th><th class="text-right">Subtotal</th><th class="text-right">Komisi ({{ $partnerModel->commission_rate }}%)</th><th class="text-right">Pendapatan</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($commissionItems as $item)
+                            <tr>
+                                <td class="font-medium">{{ $item->product_name }} × {{ $item->quantity }}</td>
+                                <td class="text-right tabular-nums">Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</td>
+                                <td class="text-right text-accent tabular-nums">-Rp {{ number_format((float) $item->commission_amount, 0, ',', '.') }}</td>
+                                <td class="text-right font-bold text-sage tabular-nums">Rp {{ number_format((float) $item->partner_earnings, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr class="border-t-2 border-charcoal font-extrabold">
+                            <td class="px-4 py-3">Total</td>
+                            <td class="px-4 py-3 text-right tabular-nums">Rp {{ number_format((float) $subtotal, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right text-accent tabular-nums">-Rp {{ number_format((float) $commission, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right text-sage tabular-nums">Rp {{ number_format((float) $earnings, 0, ',', '.') }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        {{-- CUSTOMER INFO --}}
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="mb-4 border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Informasi Pelanggan & Pengiriman</h2>
+            <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <div><dt class="text-xs font-semibold text-ink-muted uppercase">Penerima</dt><dd class="mt-0.5 font-bold">{{ $order->recipient }}</dd></div>
+                <div><dt class="text-xs font-semibold text-ink-muted uppercase">No. HP</dt><dd class="mt-0.5 font-bold">{{ $order->phone }}</dd></div>
+                <div class="sm:col-span-2"><dt class="text-xs font-semibold text-ink-muted uppercase">Alamat</dt><dd class="mt-0.5 font-medium">{{ $order->address }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</dd></div>
+                <div><dt class="text-xs font-semibold text-ink-muted uppercase">Zona Kirim</dt><dd class="mt-0.5 font-bold">{{ ucfirst(str_replace('_', ' ', (string) $order->delivery_zone)) }}</dd></div>
+                <div><dt class="text-xs font-semibold text-ink-muted uppercase">Metode Pembayaran</dt><dd class="mt-0.5 font-bold">{{ $order->payment_method === 'cod' ? 'COD' : 'Transfer Bank' }}</dd></div>
+                <div><dt class="text-xs font-semibold text-ink-muted uppercase">Kurir</dt><dd class="mt-0.5 font-bold">{{ $order->courier_type === 'ekspedisi' ? 'Ekspedisi' . ($order->expedition_courier ? ' (' . strtoupper(str_replace('_', ' ', $order->expedition_courier)) . ')' : '') : 'Kurir Toko' }}</dd></div>
+                @if($order->notes)
+                    <div><dt class="text-xs font-semibold text-ink-muted uppercase">Catatan Pembeli</dt><dd class="mt-0.5 font-medium">{{ $order->notes }}</dd></div>
+                @endif
+            </dl>
+        </section>
+    </div>
+</x-layouts.dashboard>

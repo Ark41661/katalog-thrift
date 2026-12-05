@@ -21,7 +21,7 @@ class PartnerProductController extends Controller
 
     public function index(): View
     {
-        $products = $this->partner()->products()->with('variants')->latest()->get();
+        $products = $this->partner()->products()->with('variants')->latest()->paginate(15)->withQueryString();
         return view('partner.products.index', [
             'partner'      => $this->partner(),
             'products'     => $products,

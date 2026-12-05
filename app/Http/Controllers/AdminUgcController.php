@@ -11,7 +11,7 @@ class AdminUgcController extends Controller
     public function index(): View
     {
         $photos = UgcPhoto::with(['user', 'product.partner'])
-            ->latest()->paginate(24);
+            ->latest()->paginate(24)->withQueryString();
         return view('admin.ugc.index', [
             'photos'    => $photos,
             'storeName' => config('catalog.store_name'),

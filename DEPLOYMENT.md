@@ -1,104 +1,142 @@
-# Panduan Upgrade Lokal & Hosting Gratis — KatalogThrift (Laravel 13 + MySQL)
+# Panduan Hosting Gratis (Tanpa Kartu Kredit) — KatalogThrift (Laravel 13)
 
-Stack hosting gratis yang disiapkan:
-- **Aplikasi Web:** [Render](https://render.com) — Free Web Service (Docker **PHP 8.4 + Apache**, 750 jam/bulan, HTTPS otomatis, tanpa kartu kredit)
-- **Database MySQL:** [TiDB Cloud Serverless](https://tidbcloud.com) — Kompatibel penuh dengan MySQL, gratis selamanya (*forever-free*), SSL aktif
-
----
-
-## Langkah 1 — Finalisasi Upgrade Laravel 13 di Lokal
-
-Buka PowerShell di folder proyek `C:\Users\Daffa\Documents\Laravel\KatalogThrift`, pastikan PHP lokal sudah **minimal PHP 8.3** (`php -v`), lalu jalankan perintah berikut:
-
-### 1.1 Hapus file boilerplate legacy Laravel 10 (sudah digantikan `bootstrap/app.php`)
-```powershell
-Remove-Item -Force -ErrorAction SilentlyContinue `
-  app/Http/Kernel.php, `
-  app/Console/Kernel.php, `
-  app/Exceptions/Handler.php, `
-  app/Http/Middleware/Authenticate.php, `
-  app/Http/Middleware/EncryptCookies.php, `
-  app/Http/Middleware/PreventRequestsDuringMaintenance.php, `
-  app/Http/Middleware/RedirectIfAuthenticated.php, `
-  app/Http/Middleware/TrimStrings.php, `
-  app/Http/Middleware/TrustHosts.php, `
-  app/Http/Middleware/TrustProxies.php, `
-  app/Http/Middleware/ValidateSignature.php, `
-  app/Http/Middleware/VerifyCsrfToken.php, `
-  app/Providers/AuthServiceProvider.php, `
-  app/Providers/BroadcastServiceProvider.php, `
-  app/Providers/EventServiceProvider.php, `
-  app/Providers/RouteServiceProvider.php, `
-  tests/CreatesApplication.php
-```
-
-### 1.2 Update Composer ke Laravel 13 & Verifikasi
-```powershell
-composer update --with-all-dependencies
-php artisan optimize:clear
-php artisan --version
-php artisan route:list
-php artisan test
-```
-Pastikan `php artisan --version` menampilkan **Laravel Framework 13.x** dan `php artisan test` lulus semua (endpoint `/up` dan `/`).
-
-### 1.3 Buat `APP_KEY` untuk Server Produksi
-Salin output perintah berikut (mulai dari `base64:...`) untuk dimasukkan ke Render nanti:
-```powershell
-php artisan key:generate --show
-```
+Stack hosting gratis yang disarankan tanpa kartu kredit:
+- **Platform:** [Alwaysdata](https://www.alwaysdata.com) — Paket **Free** (Gratis selamanya, **tanpa kartu kredit**, 1 GB SSD permanen, sudah termasuk MySQL/MariaDB, PHP 8.3/8.4, SSH, Git, Composer, dan **tidak sleep / tidak ada cold start**).
 
 ---
 
-## Langkah 2 — Buat Database MySQL Gratis (TiDB Cloud Serverless)
+## Langkah 1 — Push Perubahan Terbaru ke GitHub
 
-1. Daftar / login gratis di https://tidbcloud.com.
-2. Klik **Create Cluster** → pilih **Serverless (Free)** → pilih region terdekat (mis. **Singapore / ap-southeast-1**).
-3. Setelah cluster aktif, klik **Connect** → pilih **Connect With: General** (atau **PHP**).
-4. Klik **Generate Password** dan catat kredensial berikut:
-   - `DB_HOST` (contoh: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`)
-   - `DB_PORT` (`4000`)
-   - `DB_DATABASE` (`test`, atau buat database baru mis. `katalog_thrift` via SQL Editor TiDB)
-   - `DB_USERNAME`
-   - `DB_PASSWORD`
+Pastikan aset frontend sudah ter-build (`npm run build` menghasilkan `public/build/` yang ikut ter-commit agar server Alwaysdata 256 MB RAM tidak perlu menjalankan `npm build`), lalu commit & push dari PowerShell lokal di `C:\Users\Daffa\Documents\Laravel\KatalogThrift`:
 
----
-
-## Langkah 3 — Push ke GitHub
-
-Commit seluruh perubahan (termasuk `composer.lock` hasil `composer update`, `Dockerfile`, `docker/entrypoint.sh`, `render.yaml`) lalu push ke repository GitHub Anda:
 ```powershell
+npm run build
 git add .
-git commit -m "Upgrade to Laravel 13 and add Render + TiDB Cloud Docker deployment"
+git commit -m "feat: Laravel 13, Editorial Thrift UI/UX Tailwind v4, pagination fix, and Alwaysdata guide"
 git push origin main
 ```
 
 ---
 
-## Langkah 4 — Deploy 1-Klik di Render (Gratis)
+## Langkah 2 — Daftar & Konfigurasi Panel Alwaysdata
 
-1. Login ke https://dashboard.render.com (bisa pakai akun GitHub).
-2. Klik **New +** → pilih **Blueprint**.
-3. Hubungkan repository GitHub `KatalogThrift` Anda. Render otomatis membaca file `render.yaml`.
-4. Isi Environment Variables yang diminta Render:
-   - `APP_KEY` → hasil `php artisan key:generate --show` (format `base64:...`)
-   - `APP_URL` → URL Render Anda (contoh: `https://katalog-thrift.onrender.com`)
-   - `DB_HOST`, `DB_PORT` (`4000`), `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` → dari TiDB Cloud
-   - `ADMIN_ENTRY_PATH` → jalur login admin rahasia (mis. `portal-rahasia-toko`)
-   - `ADMIN_USERNAME` & `ADMIN_PASSWORD` → gunakan password kuat (bukan `admin123`)
-   - `WHATSAPP_NUMBER` → format `628xxxxxxxxxx`
-   - *(Opsional)* `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (`https://<domain-anda>/auth/google/callback`), dan `RAJAONGKIR_API_KEY`
-5. Klik **Apply**. Render akan mem-build `Dockerfile` (PHP 8.4 + Apache), menjalankan migrasi database otomatis, dan mengecek health endpoint `/up`.
-
-### Inisialisasi Data Awal (Opsional, Sekali Saja)
-Jika ingin mengisi data contoh dari `DatabaseSeeder`:
-1. Di dashboard Render → **Environment**, ubah `RUN_SEED` menjadi `true`, lalu simpan (Render akan redeploy & menjalankan seed).
-2. Setelah selesai, **segera kembalikan `RUN_SEED` ke `false`** dan ubah password akun default hasil seed.
+1. Buka https://www.alwaysdata.com → klik **Sign up** → pilih paket **Free (100 MB–1 GB, €0)**. Tidak perlu kartu kredit.
+2. Catat **Account Name** Anda (misal `katalogthrift` → domain gratis Anda menjadi `https://katalogthrift.alwaysdata.net`).
+3. **Atur Versi PHP ke 8.3 atau 8.4:**
+   - Di panel kiri Alwaysdata → klik **Environment** → **PHP**.
+   - Pilih versi **8.4** (atau **8.3**), lalu klik **Submit**.
+4. **Aktifkan Akses SSH:**
+   - Klik **Remote access** → **SSH** → klik ikon edit pada user SSH default → atur password (atau tambahkan SSH key) dan pastikan **Password login** dicentang → **Submit**.
+5. **Buat Database MySQL:**
+   - Klik **Databases** → **MySQL**.
+   - Catat **Host** (format: `mysql-<account>.alwaysdata.net`) dan **Username/Password** di tab **Users** (jika belum punya password user MySQL, buat/edit dulu di tab **Users**).
+   - Klik **Add a database** → buat nama database, misal `<account>_katalogthrift` → **Submit**.
 
 ---
 
-## Catatan Penting Free Tier
+## Langkah 3 — Deploy Laravel via SSH di Alwaysdata
 
-- **Cold Start:** Render Free menidurkan container setelah 15 menit tanpa kunjungan. Akses pertama setelah tidur membutuhkan ±20–45 detik.
-- **Penyimpanan Upload Gambar:** Filesystem container Render bersifat sementara (*ephemeral*) — file yang diunggah ke `storage/app/public` akan hilang setiap kali redeploy. Untuk menyimpan foto produk/UGC secara permanen, di sprint berikutnya disarankan menghubungkan **Cloudflare R2** (gratis 10 GB/bulan, kompatibel driver `s3` Laravel).
-- **Keamanan P0:** Sebelum promosi besar ke publik, jadwalkan *Track A (Security & Financial Hotfix)* dari laporan audit untuk menutup celah manipulasi harga/ongkir, IDOR struk, upload SVG, dan race condition payout.
+Buka PowerShell di komputer Anda lalu masuk via SSH (ganti `<account>` dengan Account Name Alwaysdata Anda):
+
+```powershell
+ssh <account>@ssh-<account>.alwaysdata.net
+```
+
+Setelah masuk ke terminal server Alwaysdata, jalankan perintah berikut satu per satu:
+
+```bash
+# 1. Clone repository GitHub Anda
+git clone https://github.com/Ark41661/katalog-thrift.git katalog-thrift
+cd katalog-thrift
+
+# 2. Install dependensi PHP produksi (hemat RAM untuk Free Tier 256 MB)
+COMPOSER_MEMORY_LIMIT=-1 composer install --no-dev --prefer-dist --optimize-autoloader
+
+# 3. Buat file .env produksi
+cp .env.example .env
+nano .env
+```
+
+Isi file `.env` di Alwaysdata seperti berikut (sesuaikan bagian bertanda `<...>`):
+
+```env
+APP_NAME="Katalog Thrift"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=base64:dSnrag0sBosJH2jPhv1Pr/jD23zBzign6woKM/6T1uw=
+APP_URL=https://<account>.alwaysdata.net
+
+LOG_CHANNEL=daily
+LOG_LEVEL=warning
+
+DB_CONNECTION=mysql
+DB_HOST=mysql-<account>.alwaysdata.net
+DB_PORT=3306
+DB_DATABASE=<account>_katalogthrift
+DB_USERNAME=<user_mysql_anda>
+DB_PASSWORD=<password_mysql_anda>
+
+SESSION_DRIVER=file
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+
+CATALOG_USE_FULLTEXT_SEARCH=false
+
+ADMIN_ENTRY_PATH=portal-admin-secondstore
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<GANTI_PASSWORD_ADMIN_KUAT>
+
+STORE_NAME="Katalog Thrift"
+WHATSAPP_NUMBER=6281234567890
+```
+
+Simpan di `nano` dengan `Ctrl+O` → `Enter` → `Ctrl+X`, lalu jalankan inisialisasi Laravel:
+
+```bash
+# 4. Pastikan folder storage writable & buat symlink storage
+chmod -R 775 storage bootstrap/cache
+php artisan storage:link
+
+# 5. Jalankan migrasi database
+php artisan migrate --force
+
+# (Opsional — hanya sekali jika ingin isi data produk & mitra contoh)
+php artisan db:seed --force
+
+# 6. Cache konfigurasi, route, dan view untuk performa maksimal
+php artisan optimize
+```
+
+---
+
+## Langkah 4 — Arahkan Website Alwaysdata ke Folder `/public`
+
+1. Di panel admin Alwaysdata → klik **Web** → **Sites**.
+2. Klik ikon edit pada site default (`<account>.alwaysdata.net`).
+3. Pada bagian **Configuration**:
+   - **Type:** `PHP`
+   - **Root directory:** `/katalog-thrift/public` *(pastikan mengarah ke folder `public`, bukan root repo!)*
+4. Di tab **SSL**, pastikan **Force HTTPS** diaktifkan → klik **Submit**.
+5. Buka `https://<account>.alwaysdata.net` dan `https://<account>.alwaysdata.net/up` di browser Anda!
+
+---
+
+## Cara Update Web di Masa Depan (Cukup 3 Baris)
+
+Setiap kali Anda mengubah kode di lokal:
+1. Di lokal: `npm run build`, lalu `git add . && git commit -m "..." && git push origin main`.
+2. Di SSH Alwaysdata:
+   ```bash
+   cd ~/katalog-thrift
+   git pull origin main
+   COMPOSER_MEMORY_LIMIT=-1 composer install --no-dev --optimize-autoloader
+   php artisan migrate --force
+   php artisan optimize:clear && php artisan optimize
+   ```
+
+---
+
+## Alternatif Docker (Jika Suatu Saat Pindah ke Back4App Containers / Render)
+
+File [Dockerfile](Dockerfile), [docker/entrypoint.sh](docker/entrypoint.sh), dan [render.yaml](render.yaml) tetap tersedia di repository ini (termasuk multi-stage Node build untuk Tailwind CSS v4 + Vite + PHP 8.4 + dukungan SSL TiDB Cloud Serverless).

@@ -35,6 +35,7 @@
         /* Live preview */
         .preview-box{background:#f9fafb;border:1px solid #e5e7eb;padding:16px;margin-top:8px;font-size:14px;color:#374151;line-height:1.8;white-space:pre-line;min-height:100px;max-height:300px;overflow-y:auto;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

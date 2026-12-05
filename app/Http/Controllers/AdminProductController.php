@@ -12,7 +12,7 @@ class AdminProductController extends Controller
     {
         $products = Product::with('partner')
             ->latest()
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
         return view('admin.products.index', [
             'storeName'    => config('catalog.store_name'),

@@ -23,7 +23,7 @@ class PartnerQuestionController extends Controller
         $questions = ProductQuestion::with(['user', 'product'])
             ->whereIn('product_id', $productIds)
             ->latest()
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('partner.questions', [
             'partner'   => $partner,

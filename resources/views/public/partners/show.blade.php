@@ -50,6 +50,7 @@
         .review-product{font-size:12px;color:#6b7280;margin-bottom:6px;}
         .review-comment{font-size:14px;color:#374151;line-height:1.5;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     @include('partials.public-nav', ['activeNav' => 'mitra', 'storeName' => $storeName])

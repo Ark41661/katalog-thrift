@@ -60,6 +60,7 @@
         .payment-info .pi-title{font-weight:700;margin-bottom:6px}
         .payment-info .pi-detail{color:var(--text2);font-size:12px}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

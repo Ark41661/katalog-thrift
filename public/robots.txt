@@ -1,2 +1,11 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /partner
+Disallow: /cart
+Disallow: /checkout
+Disallow: /pesanan
+Disallow: /chat
+Disallow: /profil
+
+Sitemap: /sitemap.xml

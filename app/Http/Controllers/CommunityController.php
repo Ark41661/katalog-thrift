@@ -12,7 +12,7 @@ class CommunityController extends Controller
     {
         $photos = UgcPhoto::with(['user', 'product.partner'])
             ->where('status', 'approved')
-            ->latest()->paginate(12);
+            ->latest()->paginate(12)->withQueryString();
 
         $products = Product::with('partner')
             ->where('is_active', true)->where('is_sold', false)

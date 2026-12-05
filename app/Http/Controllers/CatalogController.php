@@ -55,7 +55,7 @@ class CatalogController extends Controller
             default      => $query->latest(),
         };
 
-        $products    = $query->get();
+        $products    = $query->paginate(12)->withQueryString();
         $newArrivals = Product::with('partner')
             ->where('is_active', true)->where('is_new_arrival', true)
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
@@ -63,6 +63,9 @@ class CatalogController extends Controller
 
         $allSizes    = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->where('is_active', true)->distinct()->orderBy('size')->pluck('size');
+        $allBrands   = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
+            ->where('is_active', true)->whereNotNull('brand')->where('brand', '!=', '')
+            ->distinct()->orderBy('brand')->pluck('brand');
         $allConditions = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->where('is_active', true)->distinct()->orderBy('condition')->pluck('condition');
         $allPartners = Partner::where('status', 'approved')->orderBy('store_name')->get();
@@ -73,6 +76,9 @@ class CatalogController extends Controller
             ->selectRaw('product_type, count(*) as total')
             ->groupBy('product_type')
             ->pluck('total', 'product_type');
+
+        $memberUser  = Auth::guard('member')->user() ?? Auth::user();
+        $wishlistIds = $memberUser ? $memberUser->wishlists()->pluck('product_id')->toArray() : [];
 
         return view('catalog.index', [
             'storeName'      => config('catalog.store_name'),
@@ -85,10 +91,12 @@ class CatalogController extends Controller
             'products'       => $products,
             'newArrivals'    => $newArrivals,
             'allSizes'       => $allSizes,
+            'allBrands'      => $allBrands,
             'allConditions'  => $allConditions,
             'allPartners'    => $allPartners,
             'productTypes'   => $productTypes,
             'categoryCounts' => $categoryCounts,
+            'wishlistIds'    => $wishlistIds,
             'filters'        => $request->only(['category', 'brand', 'partner', 'size', 'min_price', 'max_price', 'condition', 'availability', 'new_arrival', 'sort']),
         ]);
     }

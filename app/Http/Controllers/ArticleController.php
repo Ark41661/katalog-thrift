@@ -13,7 +13,7 @@ class ArticleController extends Controller
         if ($request->filled('category')) {
             $query->where('category', $request->category);
         }
-        $articles = $query->paginate(9);
+        $articles = $query->paginate(9)->withQueryString();
         $categories = [
             'mix-match'      => 'Mix & Match',
             'tips-perawatan' => 'Tips Perawatan',

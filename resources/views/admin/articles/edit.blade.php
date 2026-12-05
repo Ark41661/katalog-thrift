@@ -34,6 +34,7 @@
         form.logout-form button{background:none;border:0;color:#94a3b8;font-size:13px;font-weight:600;cursor:pointer;}
         .preview-box{background:#f9fafb;border:1px solid #e5e7eb;padding:16px;margin-top:8px;font-size:14px;color:#374151;line-height:1.8;white-space:pre-line;min-height:100px;max-height:300px;overflow-y:auto;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <aside class="sidebar">

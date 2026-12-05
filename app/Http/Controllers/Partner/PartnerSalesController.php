@@ -29,7 +29,7 @@ class PartnerSalesController extends Controller
             ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->with(['order', 'product'])
             ->latest()
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
         $items->getCollection()->transform(function (OrderItem $item) {
             $item->computed_commission_amount = round(((float) $item->subtotal) * self::COMMISSION_RATE, 2);
             $item->computed_partner_earnings = round(((float) $item->subtotal) - $item->computed_commission_amount, 2);

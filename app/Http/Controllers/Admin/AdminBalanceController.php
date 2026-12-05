@@ -37,7 +37,8 @@ class AdminBalanceController extends Controller
         // Riwayat payout ke mitra (terbaru)
         $payouts = Payout::with('partner')
             ->orderByDesc('created_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         // Transaksi terbaru yang menghasilkan komisi
         $recentCommissions = Order::whereNotIn('status', ['pending', 'cancelled'])
@@ -50,11 +51,16 @@ class AdminBalanceController extends Controller
                 return $order;
             });
 
-        // Monthly commission chart (last 6 months)
+        // Monthly commission chart (last 6 months, compatible with MySQL/TiDB & SQLite)
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $monthExpr = $driver === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
         $monthlyData = $this->completedOrdersQuery()
             ->where('created_at', '>=', now()->subMonths(6)->startOfMonth())
-            ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, SUM(total_amount) * ? as commission, SUM(total_amount) as revenue, COUNT(*) as orders', [self::COMMISSION_RATE])
-            ->groupBy('month')
+            ->selectRaw("{$monthExpr} as month, SUM(total_amount) * ? as commission, SUM(total_amount) as revenue, COUNT(*) as orders", [self::COMMISSION_RATE])
+            ->groupByRaw($monthExpr)
             ->orderBy('month')
             ->get();
 

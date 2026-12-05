@@ -17,7 +17,7 @@ class AdminCommissionController extends Controller
         $totalPending = Order::where('commission_requested', false)->sum('admin_commission');
         $requests = AdminCommissionRequest::where('admin_id', auth()->id())
             ->orderByDesc('created_at')
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('admin.commission.index', compact('totalPending', 'requests'));
     }

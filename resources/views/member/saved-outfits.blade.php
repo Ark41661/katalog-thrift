@@ -32,6 +32,7 @@
         .empty{text-align:center;padding:80px 20px;color:#6b7280;}
         .empty h2{font-size:24px;color:#111827;margin-bottom:8px;}
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     <header class="topbar">

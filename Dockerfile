@@ -1,3 +1,13 @@
+# Stage 1: Build Tailwind CSS v4 + Vite production assets
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app
+COPY package.json package-lock.json vite.config.js ./
+RUN npm ci
+COPY resources ./resources
+COPY public ./public
+RUN npm run build
+
+# Stage 2: Production PHP 8.4 + Apache runtime
 FROM php:8.4-apache
 
 # Install system dependencies, SSL certificates (required for TiDB Cloud SSL), and PHP extensions
@@ -44,6 +54,9 @@ WORKDIR /var/www/html
 
 # Copy application source
 COPY . /var/www/html
+
+# Copy built Tailwind v4 + Vite assets from Stage 1
+COPY --from=frontend-builder /app/public/build /var/www/html/public/build
 
 # Remove legacy Laravel 10 boilerplate files if still present in repository
 RUN rm -f \

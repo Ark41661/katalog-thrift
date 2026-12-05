@@ -11,6 +11,25 @@
     <meta property="og:image" content="{{ $product->image_url }}">
     <meta property="og:type" content="product">
     <link rel="canonical" href="{{ route('catalog.show', $product->slug) }}">
+    @php
+        $productJsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $product->name,
+            'image' => [$product->image_url],
+            'description' => $product->meta_description ?? Str::limit(strip_tags((string) $product->description), 200),
+            'brand' => ['@type' => 'Brand', 'name' => $product->brand ?: $storeName],
+            'offers' => [
+                '@type' => 'Offer',
+                'url' => route('catalog.show', $product->slug),
+                'priceCurrency' => 'IDR',
+                'price' => (float) $product->price,
+                'itemCondition' => 'https://schema.org/UsedCondition',
+                'availability' => $product->is_sold ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($productJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <style>
         :root {
             --bg: #efefef;
@@ -283,6 +302,7 @@
             .mixmatch-grid { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
+    @include('partials.editorial-theme-bridge')
 </head>
 <body>
     @include('partials.public-nav', ['activeNav' => 'katalog', 'storeName' => $storeName])
@@ -364,27 +384,33 @@
 
                 <p class="description">{!! nl2br(e(preg_replace('/(\r?\n){3,}/', "\n\n", $product->description))) !!}</p>
 
-                @if(!empty($product->size_chart))
-                <div style="margin: 16px 0; border: 1px solid var(--border); background: #f9fafb;">
-                    <p style="margin:0; padding: 10px 14px; font-weight: 900; border-bottom: 1px solid var(--border); font-size: 14px;">PANDUAN UKURAN ({{ $product->size_unit ?? 'cm' }})</p>
-                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
-                        <thead>
-                            <tr style="background: #fff; border-bottom: 1px solid var(--border);">
-                                @foreach(array_keys($product->size_chart[0]) as $key)
-                                <th style="padding: 10px 14px; color: var(--muted); text-transform: uppercase;">{{ $key }}</th>
+                @php
+                    $sizeChartRows = is_array($product->size_chart) ? array_values(array_filter($product->size_chart, 'is_array')) : [];
+                    $sizeChartHeaders = !empty($sizeChartRows) ? array_keys($sizeChartRows[0]) : [];
+                @endphp
+                @if(!empty($sizeChartRows) && !empty($sizeChartHeaders))
+                <div style="margin: 16px 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #FAF8F5;">
+                    <p style="margin:0; padding: 10px 14px; font-weight: 800; border-bottom: 1px solid var(--border); font-size: 13px; letter-spacing: 0.06em;">PANDUAN UKURAN ({{ $product->size_unit ?? 'cm' }})</p>
+                    <div style="overflow-x:auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                            <thead>
+                                <tr style="background: #fff; border-bottom: 1px solid var(--border);">
+                                    @foreach($sizeChartHeaders as $key)
+                                    <th style="padding: 10px 14px; color: var(--muted); text-transform: uppercase; font-size: 11px;">{{ $key }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($sizeChartRows as $row)
+                                <tr style="border-bottom: 1px solid #E7E2DA;">
+                                    @foreach($sizeChartHeaders as $key)
+                                    <td style="padding: 10px 14px;">{{ $row[$key] ?? '—' }}</td>
+                                    @endforeach
+                                </tr>
                                 @endforeach
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($product->size_chart as $row)
-                            <tr style="border-bottom: 1px solid #f3f4f6;">
-                                @foreach($row as $val)
-                                <td style="padding: 10px 14px;">{{ $val }}</td>
-                                @endforeach
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
                 @endif
 
