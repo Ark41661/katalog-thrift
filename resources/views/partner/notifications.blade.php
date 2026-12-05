@@ -41,6 +41,7 @@
             <a href="{{ route('partner.products.index') }}">📦 Produk Saya</a>
             <a href="{{ route('partner.analytics') }}">📈 Analitik</a>
             <a href="{{ route('partner.questions.index') }}">❓ Pertanyaan</a>
+            <a href="{{ route('partner.chat.index') }}">💬 Chat Pelanggan</a>
             <a href="{{ route('partner.notifications') }}" class="active">🔔 Notifikasi</a>
             <a href="{{ route('partner.profile') }}">🏪 Profil Toko</a>
         </nav>

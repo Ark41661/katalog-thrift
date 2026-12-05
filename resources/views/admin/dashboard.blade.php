@@ -34,6 +34,8 @@
         .badge-approved{background:#dcfce7;color:#166534;}
         .badge-rejected{background:#fee2e2;color:#991b1b;}
         .badge-suspended{background:#f3f4f6;color:#6b7280;}
+        .badge-paid,.badge-processed,.badge-shipped{background:#dbeafe;color:#1e40af;}
+        .badge-delivered{background:#dcfce7;color:#166534;}
         .btn{display:inline-block;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none;border:0;cursor:pointer;}
         .btn-approve{background:#16a34a;color:#fff;}
         .btn-reject{background:#dc2626;color:#fff;}
@@ -51,10 +53,12 @@
         </div>
         <nav class="sidebar-nav">
             <a href="{{ route('admin.dashboard') }}" class="active">📊 Dashboard</a>
+            <a href="{{ route('admin.treasury.index') }}">Treasury</a>
             <a href="{{ route('admin.partners.index') }}">🏪 Kelola Mitra
                 @if($pendingPartners > 0)<span class="badge-red">{{ $pendingPartners }}</span>@endif
             </a>
             <a href="{{ route('admin.products.index') }}">📦 Semua Produk</a>
+            <a href="{{ route('admin.orders.index') }}">📋 Pesanan</a>
             <a href="{{ route('admin.outfits.index') }}">✦ Outfit Kurasi</a>
             <a href="{{ route('admin.articles.index') }}">📖 Editorial</a>
             <a href="{{ route('admin.ugc.index') }}">📸 Komunitas
@@ -65,6 +69,9 @@
                 @if($pendingReports > 0)<span class="badge-red">{{ $pendingReports }}</span>@endif
             </a>
             <a href="{{ route('admin.web-reports.index') }}">🌐 Laporan Web</a>
+            <a href="{{ route('admin.payouts.index') }}">💳 Pencairan Dana
+                @if($pendingPayouts > 0)<span class="badge-red">{{ $pendingPayouts }}</span>@endif
+            </a>
             <a href="{{ route('admin.badges') }}">🏆 Badges</a>
             <a href="{{ route('admin.analytics') }}">📈 Analitik</a>
             <a href="{{ route('admin.notifications') }}">🔔 Notifikasi</a>
@@ -92,9 +99,18 @@
             <div class="stat-card warn"><div class="stat-num">{{ $pendingPartners }}</div><div class="stat-label">Mitra Pending</div></div>
             <div class="stat-card"><div class="stat-num">{{ $totalProducts }}</div><div class="stat-label">Total Produk</div></div>
             <div class="stat-card"><div class="stat-num">{{ $totalMembers }}</div><div class="stat-label">Member</div></div>
+            <div class="stat-card"><div class="stat-num">{{ $totalOrders }}</div><div class="stat-label">Pesanan</div></div>
+            <div class="stat-card warn"><div class="stat-num">{{ $pendingPayouts }}</div><div class="stat-label">Pencairan Pending</div></div>
             <div class="stat-card"><div class="stat-num">{{ $totalReviews }}</div><div class="stat-label">Review</div></div>
             <div class="stat-card warn"><div class="stat-num">{{ $pendingReports }}</div><div class="stat-label">Laporan Pending</div></div>
-            <div class="stat-card warn"><div class="stat-num">{{ $pendingUgc }}</div><div class="stat-label">UGC Pending</div></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><div class="stat-num" style="font-size:22px;">Rp {{ number_format($todaySales, 0, ',', '.') }}</div><div class="stat-label">Today's Sales</div></div>
+            <div class="stat-card"><div class="stat-num" style="font-size:22px;">Rp {{ number_format($platformBalance, 0, ',', '.') }}</div><div class="stat-label">Platform Balance</div></div>
+            <div class="stat-card"><div class="stat-num" style="font-size:22px;">Rp {{ number_format($commissionEarned, 0, ',', '.') }}</div><div class="stat-label">Commission Earned</div></div>
+            <div class="stat-card warn"><div class="stat-num">{{ $pendingPayouts }}</div><div class="stat-label">Pending Withdrawals</div></div>
+            <div class="stat-card"><div class="stat-num" style="font-size:22px;">Rp {{ number_format($paidWithdrawals, 0, ',', '.') }}</div><div class="stat-label">Paid Withdrawals</div></div>
         </div>
 
         @if($recentPartners->isNotEmpty())
@@ -122,6 +138,76 @@
             </table>
             <div style="margin-top:12px;">
                 <a href="{{ route('admin.partners.index') }}" class="btn btn-outline">Lihat Semua Mitra →</a>
+            </div>
+        </div>
+        @endif
+
+        @if($recentOrders->isNotEmpty())
+        <div class="section">
+            <div class="section-title">Pesanan Terbaru</div>
+            <table>
+                <thead><tr><th>Order</th><th>Pembeli</th><th>Total</th><th>Status</th><th>Tanggal</th></tr></thead>
+                <tbody>
+                    @foreach($recentOrders as $o)
+                    <tr>
+                        <td><strong>#{{ $o->order_number }}</strong></td>
+                        <td>{{ $o->user->name ?? 'Guest' }}</td>
+                        <td>Rp {{ number_format($o->total_amount, 0, ',', '.') }}</td>
+                        <td><span class="badge badge-{{ $o->status }}">{{ $o->status }}</span></td>
+                        <td>{{ $o->created_at->format('d M H:i') }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <div style="margin-top:12px;">
+                <a href="{{ route('admin.orders.index') }}" class="btn btn-outline">Lihat Semua Pesanan →</a>
+            </div>
+        </div>
+        @endif
+
+        @if($recentTransactions->isNotEmpty())
+        <div class="section">
+            <div class="section-title">Recent Transactions</div>
+            <table>
+                <thead><tr><th>Order</th><th>Pembeli</th><th>Total</th><th>Commission</th><th>Status</th><th>Tanggal</th></tr></thead>
+                <tbody>
+                    @foreach($recentTransactions as $o)
+                    <tr>
+                        <td><strong>#{{ $o->order_number }}</strong></td>
+                        <td>{{ $o->user->name ?? 'Guest' }}</td>
+                        <td>Rp {{ number_format($o->total_amount, 0, ',', '.') }}</td>
+                        <td>Rp {{ number_format($o->total_amount * 0.05, 0, ',', '.') }}</td>
+                        <td><span class="badge badge-{{ $o->status }}">{{ $o->status }}</span></td>
+                        <td>{{ $o->created_at->format('d M H:i') }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <div style="margin-top:12px;">
+                <a href="{{ route('admin.treasury.index') }}" class="btn btn-outline">Buka Treasury</a>
+            </div>
+        </div>
+        @endif
+
+        @if($partnerRevenueSummaries->isNotEmpty())
+        <div class="section">
+            <div class="section-title">Partner Revenue Monitoring</div>
+            <table>
+                <thead><tr><th>Mitra</th><th>Total Sales</th><th>Komisi 5%</th><th>Pendapatan Bersih</th><th>Saldo di Admin</th></tr></thead>
+                <tbody>
+                    @foreach($partnerRevenueSummaries as $summary)
+                    <tr>
+                        <td><strong>{{ $summary['partner']->store_name }}</strong></td>
+                        <td>Rp {{ number_format($summary['grossSales'], 0, ',', '.') }}</td>
+                        <td>Rp {{ number_format($summary['commission'], 0, ',', '.') }}</td>
+                        <td style="font-weight:700;color:#16a34a;">Rp {{ number_format($summary['netRevenue'], 0, ',', '.') }}</td>
+                        <td style="font-weight:900;">Rp {{ number_format($summary['adminHeldBalance'], 0, ',', '.') }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <div style="margin-top:12px;">
+                <a href="{{ route('admin.treasury.index') }}" class="btn btn-outline">Lihat Semua Mitra</a>
             </div>
         </div>
         @endif

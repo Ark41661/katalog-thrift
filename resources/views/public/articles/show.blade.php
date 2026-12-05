@@ -75,7 +75,7 @@
             <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="article-cover">
         @endif
 
-        <div class="article-content">{{ $article->content }}</div>
+        <div class="article-content">{!! $article->content !!}</div>
 
         {{-- Produk yang disebut di artikel --}}
         @php $relatedProds = $article->relatedProducts(); @endphp

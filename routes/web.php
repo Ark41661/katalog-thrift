@@ -30,6 +30,9 @@ use App\Http\Controllers\Member\QuestionController;
 use App\Http\Controllers\Member\NotificationController as MemberNotificationController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\BadgeController;
+use App\Http\Controllers\Member\CartController;
+use App\Http\Controllers\Member\CheckoutController;
+use App\Http\Controllers\Member\OrderController;
 use App\Http\Controllers\Partner\PartnerOutfitController;
 use App\Http\Controllers\Partner\PartnerAuthController;
 use App\Http\Controllers\Partner\PartnerDashboardController;
@@ -40,6 +43,7 @@ use App\Http\Controllers\Partner\PartnerBulkController;
 use App\Http\Controllers\Partner\PartnerQuestionController;
 use App\Http\Controllers\WebReportController;
 use App\Http\Controllers\Admin\AdminWebReportController;
+use App\Http\Controllers\Admin\AdminTreasuryController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -124,6 +128,37 @@ Route::middleware('member.auth')->group(function () {
 
     // Badges
     Route::get('/badges', [BadgeController::class, 'index'])->name('member.badges');
+
+    // Cart
+    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/cart/{slug}', [CartController::class, 'store'])->name('cart.store');
+    Route::put('/cart/{cart}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/{cart}', [CartController::class, 'destroy'])->name('cart.destroy');
+
+    // Checkout
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout/cek-zona', [CheckoutController::class, 'checkZone'])->name('checkout.check-zone');
+    Route::post('/checkout/cari-lokasi', [CheckoutController::class, 'searchLocation'])->name('checkout.search-location');
+    Route::post('/checkout/reverse-geocode', [CheckoutController::class, 'reverseGeocode'])->name('checkout.reverse-geocode');
+    Route::post('/checkout/cek-ongkir', [CheckoutController::class, 'checkShippingCost'])->name('checkout.check-shipping-cost');
+
+    // Orders
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+
+    // Restock Alerts
+    Route::get('/restock-alerts', [\App\Http\Controllers\Member\RestockAlertController::class, 'index'])->name('member.restock-alerts');
+    Route::post('/restock-alert/{product:slug}', [\App\Http\Controllers\Member\RestockAlertController::class, 'toggle'])->name('member.restock-alert.toggle');
+
+    // Review Helpfulness
+    Route::post('/review/{review}/helpful', [\App\Http\Controllers\Member\ReviewHelpfulnessController::class, 'toggle'])->name('review.helpful');
+
+    // Chat (Member)
+    Route::get('/chat', [\App\Http\Controllers\Member\ChatController::class, 'index'])->name('member.chat.index');
+    Route::get('/chat/{conversation}', [\App\Http\Controllers\Member\ChatController::class, 'show'])->name('member.chat.show');
+    Route::get('/chat/start/{partner}', [\App\Http\Controllers\Member\ChatController::class, 'start'])->name('member.chat.start');
+    Route::post('/chat/{conversation}/send', [\App\Http\Controllers\Member\ChatController::class, 'send'])->name('member.chat.send');
 });
 
 // ─── PARTNER AUTH ─────────────────────────────────────────────────────────────
@@ -166,6 +201,11 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::get('/analitik', [PartnerAnalyticsController::class, 'index'])->name('analytics');
         Route::get('/analitik/data', [PartnerAnalyticsController::class, 'data'])->name('analytics.data');
 
+        // Pesanan
+        Route::get('/pesanan', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'index'])->name('orders.index');
+        Route::get('/pesanan/{order}', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'show'])->name('orders.show');
+        Route::put('/pesanan/{order}/status', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'updateStatus'])->name('orders.update-status');
+
         // Questions from members
         Route::get('/pertanyaan', [PartnerQuestionController::class, 'index'])->name('questions.index');
         Route::put('/pertanyaan/{question}/jawab', [PartnerQuestionController::class, 'answer'])->name('questions.answer');
@@ -174,6 +214,22 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::get('/notifikasi', [\App\Http\Controllers\Partner\PartnerNotificationController::class, 'index'])->name('notifications');
         Route::post('/notifikasi/{id}/read', [\App\Http\Controllers\Partner\PartnerNotificationController::class, 'markRead'])->name('notification.read');
         Route::post('/notifikasi/read-all', [\App\Http\Controllers\Partner\PartnerNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+        // Chat (Partner)
+        Route::get('/chat', [\App\Http\Controllers\Partner\PartnerChatController::class, 'index'])->name('chat.index');
+        Route::get('/chat/{conversation}', [\App\Http\Controllers\Partner\PartnerChatController::class, 'show'])->name('chat.show');
+        Route::post('/chat/{conversation}/send', [\App\Http\Controllers\Partner\PartnerChatController::class, 'send'])->name('chat.send');
+
+        // Sales Report + Export + Receipt
+        Route::get('/laporan-penjualan', [\App\Http\Controllers\Partner\PartnerSalesController::class, 'index'])->name('sales.index');
+        Route::get('/laporan-penjualan/export', [\App\Http\Controllers\Partner\PartnerSalesController::class, 'export'])->name('sales.export');
+        Route::get('/laporan-penjualan/struk/{order}', [\App\Http\Controllers\Partner\PartnerSalesController::class, 'receipt'])->name('sales.receipt');
+
+        // Payouts
+        Route::get('/pencairan-dana', [\App\Http\Controllers\Partner\PartnerPayoutController::class, 'index'])->name('payouts.index');
+        Route::get('/pencairan-dana/ajukan', [\App\Http\Controllers\Partner\PartnerPayoutController::class, 'create'])->name('payouts.create');
+        Route::post('/pencairan-dana', [\App\Http\Controllers\Partner\PartnerPayoutController::class, 'store'])->name('payouts.store');
+        Route::get('/pencairan-dana/{payout}', [\App\Http\Controllers\Partner\PartnerPayoutController::class, 'show'])->name('payouts.show');
     });
 });
 
@@ -250,6 +306,28 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::get('/laporan-web/{webReport}', [AdminWebReportController::class, 'show'])->name('admin.web-reports.show');
         Route::put('/laporan-web/{webReport}/resolve', [AdminWebReportController::class, 'resolve'])->name('admin.web-reports.resolve');
         Route::put('/laporan-web/{webReport}/ignore', [AdminWebReportController::class, 'ignore'])->name('admin.web-reports.ignore');
+
+        // Pesanan (semua)
+        Route::get('/pesanan', [AdminDashboardController::class, 'orders'])->name('admin.orders.index');
+
+        // Pencairan Dana
+        Route::get('/treasury', [AdminTreasuryController::class, 'index'])->name('admin.treasury.index');
+        Route::get('/pencairan-dana', [\App\Http\Controllers\Admin\AdminPayoutController::class, 'index'])->name('admin.payouts.index');
+        Route::get('/pencairan-dana/{payout}', [\App\Http\Controllers\Admin\AdminPayoutController::class, 'show'])->name('admin.payouts.show');
+        Route::put('/pencairan-dana/{payout}/setujui', [\App\Http\Controllers\Admin\AdminPayoutController::class, 'approve'])->name('admin.payouts.approve');
+        Route::put('/pencairan-dana/{payout}/tolak', [\App\Http\Controllers\Admin\AdminPayoutController::class, 'reject'])
+            ->name('admin.payouts.reject');
+        Route::put('/pencairan-dana/{payout}/bayar', [\App\Http\Controllers\Admin\AdminPayoutController::class, 'markPaid'])
+            ->name('admin.payouts.mark-paid');
+        // Laporan Penjualan & Struk
+        Route::get('/laporan-penjualan', [\App\Http\Controllers\Admin\SalesReportController::class, 'index'])
+            ->name('admin.sales.report');
+        Route::get('/laporan-penjualan/struk/{order}', [\App\Http\Controllers\Admin\SalesReportController::class, 'pdf'])
+            ->name('admin.sales.receipt');
+
+        // Rekening Admin (balance ledger)
+        Route::get('/rekening-admin', [\App\Http\Controllers\Admin\AdminBalanceController::class, 'index'])
+            ->name('admin.commission.index');
 
         // System Analytics
         Route::get('/analitik', [AdminDashboardController::class, 'analytics'])->name('admin.analytics');

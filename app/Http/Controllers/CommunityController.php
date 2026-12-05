@@ -17,7 +17,7 @@ class CommunityController extends Controller
         $products = Product::with('partner')
             ->where('is_active', true)->where('is_sold', false)
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
-            ->latest()->take(6)->get();
+            ->latest()->get();
 
         return view('public.community', [
             'photos'        => $photos,

@@ -47,6 +47,11 @@ class Partner extends Model
         return $this->hasMany(Follower::class);
     }
 
+    public function conversations()
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
     public function getLogoUrlAttribute(): string
     {
         if (!$this->logo) {

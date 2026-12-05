@@ -55,6 +55,7 @@
             <a href="{{ route('partner.products.create') }}">➕ Tambah Produk</a>
             <a href="{{ route('partner.analytics') }}">📈 Analitik</a>
             <a href="{{ route('partner.questions.index') }}">❓ Pertanyaan</a>
+            <a href="{{ route('partner.chat.index') }}">💬 Chat Pelanggan</a>
             <a href="{{ route('partner.notifications') }}">🔔 Notifikasi</a>
             <a href="{{ route('partner.profile') }}">🏪 Profil Toko</a>
         </nav>
@@ -71,6 +72,18 @@
                 <h1>Edit Produk</h1>
                 <a href="{{ route('partner.products.index') }}" class="btn btn-outline">← Kembali</a>
             </div>
+
+            @if(session('error'))
+                <div style="background:#fee2e2;color:#991b1b;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #fecaca;border-radius:6px;">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if(session('success'))
+                <div style="background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0;border-radius:6px;">
+                    {{ session('success') }}
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('partner.products.update', $product) }}" enctype="multipart/form-data">
                 @csrf @method('PUT')
@@ -216,6 +229,10 @@
                     <p class="section-title">Status</p>
                     <div class="checkboxes">
                         <div class="checkbox-row">
+                            <label for="stock">Stok</label>
+                            <input type="number" id="stock" name="stock" value="{{ old('stock', $product->stock ?? 1) }}" min="0">
+                            <div class="hint">Jumlah stok tersedia. Set 0 jika habis, nanti otomatis notifikasi ke pelanggan yang minta restock.</div>
+
                             <input type="checkbox" id="is_active" name="is_active" value="1" {{ old('is_active', $product->is_active) ? 'checked' : '' }}>
                             <label for="is_active">Aktif di Katalog</label>
                         </div>

@@ -28,6 +28,9 @@
         .badge-sold{background:#fee2e2;color:#991b1b;}
         .badge-inactive{background:#f3f4f6;color:#6b7280;}
         .badge-variant{background:#fef3c7;color:#92400e;font-size:10px;margin-left:4px;}
+        .badge-low-stock{background:#fef3c7;color:#92400e;}
+        .badge-out-stock{background:#fee2e2;color:#991b1b;}
+        .badge-in-stock{background:#dcfce7;color:#166534;}
         .btn{display:inline-block;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none;border:0;cursor:pointer;}
         .btn-dark{background:#111827;color:#fff;}
         .btn-outline{background:#fff;color:#111827;border:1px solid #e5e7eb;}
@@ -61,6 +64,7 @@
             <a href="{{ route('partner.products.create') }}">➕ Tambah Produk</a>
             <a href="{{ route('partner.analytics') }}">📈 Analitik</a>
             <a href="{{ route('partner.questions.index') }}">❓ Pertanyaan</a>
+            <a href="{{ route('partner.chat.index') }}">💬 Chat Pelanggan</a>
             <a href="{{ route('partner.profile') }}">🏪 Profil Toko</a>
         </nav>
         <div class="sidebar-footer">
@@ -112,6 +116,7 @@
                                 <th>Kategori</th>
                                 <th>Harga</th>
                                 <th>Size</th>
+                                <th>Stok</th>
                                 <th>Varian</th>
                                 <th>Status</th>
                                 <th>Aksi</th>
@@ -126,6 +131,15 @@
                                 <td>{{ $productTypes[$p->product_type]['emoji'] ?? '' }} {{ $productTypes[$p->product_type]['label'] ?? $p->product_type }}</td>
                                 <td>Rp {{ number_format($p->price, 0, ',', '.') }}</td>
                                 <td>{{ $p->size }}</td>
+                                <td>
+                                    @if($p->stock > 0 && $p->stock <= 3)
+                                        <span class="badge badge-low-stock">{{ $p->stock }}</span>
+                                    @elseif($p->stock > 0)
+                                        <span class="badge badge-in-stock">{{ $p->stock }}</span>
+                                    @else
+                                        <span class="badge badge-out-stock">Habis</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if($p->has_variants)
                                         <span class="badge badge-variant">{{ $p->variants->count() }} varian</span>

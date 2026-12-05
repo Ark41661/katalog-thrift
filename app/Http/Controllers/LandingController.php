@@ -37,10 +37,10 @@ class LandingController extends Controller
             'featuredUgc'      => $featuredUgc,
             'totalPartners'    => $totalPartners,
             'totalProducts'    => $totalProducts,
-            'heroTitle'        => env('LANDING_HERO_TITLE', config('catalog.catalog_title')),
-            'heroSubtitle'     => env('LANDING_HERO_SUBTITLE', config('catalog.brand_story.tagline', config('catalog.store_tagline'))),
-            'heroCtaText'      => env('LANDING_HERO_CTA_TEXT', 'Lihat Katalog'),
-            'heroImage'        => env('LANDING_HERO_IMAGE', config('catalog.cover_image')),
+            'heroTitle'        => config('catalog.landing_hero.title'),
+            'heroSubtitle'     => config('catalog.landing_hero.subtitle'),
+            'heroCtaText'      => config('catalog.landing_hero.cta_text'),
+            'heroImage'        => config('catalog.landing_hero.image'),
             'activeNav'        => 'home',
         ]);
     }

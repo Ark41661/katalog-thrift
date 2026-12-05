@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Partner;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Notifications\GenericNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -67,10 +68,21 @@ class PartnerProductController extends Controller
             'variants.*.size'  => ['nullable', 'string', 'max:20'],
             'variants.*.price' => ['nullable', 'integer', 'min:0'],
             'variants.*.stock' => ['nullable', 'integer', 'min:0'],
+            'stock'            => ['nullable', 'integer', 'min:0'],
             'meta_title'       => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_keywords'    => ['nullable', 'string', 'max:500'],
         ]);
+
+        // Validate that at least one image is provided
+        if (!$request->hasFile('image_file') && empty($data['image'])) {
+            return back()->withInput()->with('error', 'Harap upload gambar produk atau masukkan URL gambar.');
+        }
+
+        // Validate image URL length if provided
+        if (!empty($data['image']) && strlen($data['image']) > 65535) {
+            return back()->withInput()->with('error', 'URL gambar terlalu panjang. Gunakan upload file atau URL yang lebih pendek.');
+        }
 
         $partner = $this->partner();
         $sizeChart = $this->parseSizeChart($request);
@@ -109,7 +121,7 @@ class PartnerProductController extends Controller
             'is_active'     => $request->boolean('is_active', true),
             'is_new_arrival'=> $request->boolean('is_new_arrival', false),
             'is_sold'       => false,
-            'stock'         => 1,
+            'stock'         => $data['stock'] ?? 1,
             'has_variants'  => $request->boolean('has_variants', false),
             'meta_title'    => $data['meta_title'] ?? null,
             'meta_description' => $data['meta_description'] ?? null,
@@ -179,10 +191,21 @@ class PartnerProductController extends Controller
             'variants.*.size'  => ['nullable', 'string', 'max:20'],
             'variants.*.price' => ['nullable', 'integer', 'min:0'],
             'variants.*.stock' => ['nullable', 'integer', 'min:0'],
+            'stock'            => ['nullable', 'integer', 'min:0'],
             'meta_title'       => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_keywords'    => ['nullable', 'string', 'max:500'],
         ]);
+
+        // Validate that at least one image is provided (if removing existing image)
+        if (!$request->hasFile('image_file') && empty($data['image']) && empty($product->image) && empty($product->image_path)) {
+            return back()->withInput()->with('error', 'Harap upload gambar produk atau masukkan URL gambar.');
+        }
+
+        // Validate image URL length if provided
+        if (!empty($data['image']) && strlen($data['image']) > 65535) {
+            return back()->withInput()->with('error', 'URL gambar terlalu panjang. Gunakan upload file atau URL yang lebih pendek.');
+        }
 
         $sizeChart = $this->parseSizeChart($request);
         $imagePath = $product->image_path;
@@ -239,6 +262,24 @@ class PartnerProductController extends Controller
                     'price'      => $v['price'] ?? $product->price,
                     'stock'      => $v['stock'] ?? 1,
                 ]);
+            }
+        }
+
+        // Restock notification
+        $oldStock = $product->getOriginal('stock');
+        $newStock = (int) ($data['stock'] ?? $product->stock ?? 0);
+        if ($oldStock === 0 && $newStock > 0) {
+            $alerts = \App\Models\RestockAlert::with('user')
+                ->where('product_id', $product->id)
+                ->where('is_sent', false)
+                ->get();
+            foreach ($alerts as $alert) {
+                $alert->user->notify(new GenericNotification(
+                    "Produk {$product->name} sudah tersedia lagi! Yuk cek sekarang.",
+                    '📦',
+                    route('catalog.show', $product->slug)
+                ));
+                $alert->update(['is_sent' => true, 'sent_at' => now()]);
             }
         }
 

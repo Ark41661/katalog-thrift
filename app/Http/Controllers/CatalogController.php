@@ -39,6 +39,7 @@ class CatalogController extends Controller
         if ($request->filled('size'))        $query->where('size', $request->size);
         if ($request->filled('min_price'))   $query->where('price', '>=', (int) $request->min_price);
         if ($request->filled('max_price'))   $query->where('price', '<=', (int) $request->max_price);
+        if ($request->filled('condition'))    $query->where('condition', $request->condition);
         if ($request->filled('availability')) {
             $request->availability === 'sold'
                 ? $query->where('is_sold', true)
@@ -46,7 +47,15 @@ class CatalogController extends Controller
         }
         if ($request->filled('new_arrival')) $query->where('is_new_arrival', true);
 
-        $products    = $query->latest()->get();
+        $sort = $request->get('sort', 'newest');
+        match ($sort) {
+            'price_asc'  => $query->orderBy('price'),
+            'price_desc' => $query->orderBy('price', 'desc'),
+            'views'      => $query->orderBy('total_views', 'desc'),
+            default      => $query->latest(),
+        };
+
+        $products    = $query->get();
         $newArrivals = Product::with('partner')
             ->where('is_active', true)->where('is_new_arrival', true)
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
@@ -54,6 +63,8 @@ class CatalogController extends Controller
 
         $allSizes    = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->where('is_active', true)->distinct()->orderBy('size')->pluck('size');
+        $allConditions = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
+            ->where('is_active', true)->distinct()->orderBy('condition')->pluck('condition');
         $allPartners = Partner::where('status', 'approved')->orderBy('store_name')->get();
 
         $productTypes   = config('catalog.product_types', []);
@@ -74,10 +85,11 @@ class CatalogController extends Controller
             'products'       => $products,
             'newArrivals'    => $newArrivals,
             'allSizes'       => $allSizes,
+            'allConditions'  => $allConditions,
             'allPartners'    => $allPartners,
             'productTypes'   => $productTypes,
             'categoryCounts' => $categoryCounts,
-            'filters'        => $request->only(['category', 'brand', 'partner', 'size', 'min_price', 'max_price', 'availability', 'new_arrival']),
+            'filters'        => $request->only(['category', 'brand', 'partner', 'size', 'min_price', 'max_price', 'condition', 'availability', 'new_arrival', 'sort']),
         ]);
     }
 
@@ -205,7 +217,7 @@ class CatalogController extends Controller
             'whatsappNumber' => config('catalog.whatsapp_number'),
             'socialLinks'    => config('catalog.social_links'),
             'brandStory'     => config('catalog.brand_story', []),
-            'heroImage'      => env('LANDING_HERO_IMAGE', config('catalog.cover_image')),
+            'heroImage'      => config('catalog.landing_hero.image'),
             'totalProducts'  => $totalProducts,
             'totalPartners'  => $totalPartners,
             'featuredOutfit' => $featuredOutfit,

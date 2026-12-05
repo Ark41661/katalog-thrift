@@ -83,6 +83,11 @@ class Product extends Model
         return $this->hasMany(ProductQuestion::class)->whereNotNull('answer');
     }
 
+    public function restockAlerts()
+    {
+        return $this->hasMany(RestockAlert::class);
+    }
+
     public function getAverageRatingAttribute(): float
     {
         return round($this->reviews()->avg('rating') ?? 0, 1);
@@ -109,7 +114,7 @@ class Product extends Model
 
     public function getMetaDescriptionAttribute($value): string
     {
-        return $value ?? strip_tags(substr($this->description, 0, 160));
+        return $value ?? strip_tags(mb_substr($this->description ?? '', 0, 160));
     }
 
     // Increment view count
@@ -124,8 +129,9 @@ class Product extends Model
         $like = '%' . $term . '%';
 
         return $query->where(function ($q) use ($term, $like) {
-            if (config('database.default') === 'mysql') {
-                $q->whereRaw('MATCH(name, brand, description) AGAINST(? IN BOOLEAN MODE)', [$term . '*']);
+            if (config('catalog.use_fulltext_search', false) && config('database.default') === 'mysql') {
+                $cleanTerm = preg_replace('/[+\-><()~*\"@]+/', ' ', $term);
+                $q->whereRaw('MATCH(name, brand, description) AGAINST(? IN BOOLEAN MODE)', [trim($cleanTerm) . '*']);
             } else {
                 $q->where('name', 'like', $like)
                   ->orWhere('brand', 'like', $like)

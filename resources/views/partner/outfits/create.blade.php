@@ -62,6 +62,7 @@
             <a href="{{ route('partner.products.index') }}">📦 Produk Saya</a>
             <a href="{{ route('partner.outfits.index') }}">✦ Outfit Saya</a>
             <a href="{{ route('partner.outfits.create') }}" class="active">➕ Buat Outfit</a>
+            <a href="{{ route('partner.chat.index') }}">💬 Chat Pelanggan</a>
             <a href="{{ route('partner.profile') }}">🏪 Profil Toko</a>
         </nav>
         <div class="sidebar-footer">

@@ -27,7 +27,7 @@ class User extends Authenticatable
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class);
+        return $this->hasOne(Partner::class);
     }
 
     public function reviews()
@@ -70,6 +70,36 @@ class User extends Authenticatable
         return $this->hasMany(ActivityLog::class);
     }
 
+    public function addresses()
+    {
+        return $this->hasMany(Address::class);
+    }
+
+    public function cart()
+    {
+        return $this->hasMany(Cart::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function restockAlerts()
+    {
+        return $this->hasMany(RestockAlert::class);
+    }
+
+    public function reviewHelpfulness()
+    {
+        return $this->hasMany(ReviewHelpfulness::class);
+    }
+
+    public function conversations()
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -107,7 +137,7 @@ class User extends Authenticatable
     }
 
     // Gamification: add points
-    public function addPoints(int $points, string $type, string $description = null, $reference = null): void
+    public function addPoints(int $points, string $type, ?string $description = null, $reference = null): void
     {
         $this->increment('points', $points);
         ActivityLog::create([

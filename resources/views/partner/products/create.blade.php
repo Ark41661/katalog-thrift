@@ -60,6 +60,7 @@
             <a href="{{ route('partner.products.create') }}" class="active">➕ Tambah Produk</a>
             <a href="{{ route('partner.analytics') }}">📈 Analitik</a>
             <a href="{{ route('partner.questions.index') }}">❓ Pertanyaan</a>
+            <a href="{{ route('partner.chat.index') }}">💬 Chat Pelanggan</a>
             <a href="{{ route('partner.notifications') }}">🔔 Notifikasi</a>
             <a href="{{ route('partner.profile') }}">🏪 Profil Toko</a>
         </nav>
@@ -76,6 +77,18 @@
                 <h1>Tambah Produk</h1>
                 <a href="{{ route('partner.products.index') }}" class="btn btn-outline">← Kembali</a>
             </div>
+
+            @if(session('error'))
+                <div style="background:#fee2e2;color:#991b1b;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #fecaca;border-radius:6px;">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if(session('success'))
+                <div style="background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0;border-radius:6px;">
+                    {{ session('success') }}
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('partner.products.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -219,8 +232,11 @@
                 </div>
 
                 <div class="section">
-                    <p class="section-title">Status</p>
-                    <div class="checkboxes">
+                    <p class="section-title">Status & Stok</p>
+                    <label>Jumlah Stok</label>
+                    <input type="number" name="stock" value="{{ old('stock', 1) }}" min="0" placeholder="1">
+                    @error('stock')<p class="error-msg">{{ $message }}</p>@enderror
+                    <div class="checkboxes" style="margin-top:14px;">
                         <div class="checkbox-row">
                             <input type="checkbox" id="is_active" name="is_active" value="1" {{ old('is_active','1') ? 'checked' : '' }}>
                             <label for="is_active">Aktif di Katalog</label>

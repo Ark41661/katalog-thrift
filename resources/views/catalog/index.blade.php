@@ -211,11 +211,29 @@
                     <input type="number" name="max_price" value="{{ $filters['max_price'] ?? '' }}" placeholder="500000" min="0" step="10000">
                 </div>
                 <div class="filter-group">
+                    <label>Kondisi</label>
+                    <select name="condition">
+                        <option value="">Semua</option>
+                        @foreach($allConditions as $c)
+                            <option value="{{ $c }}" {{ ($filters['condition'] ?? '') === $c ? 'selected' : '' }}>{{ $c }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="filter-group">
                     <label>Status</label>
                     <select name="availability">
                         <option value="">Semua</option>
                         <option value="available" {{ ($filters['availability'] ?? '') === 'available' ? 'selected' : '' }}>Tersedia</option>
                         <option value="sold" {{ ($filters['availability'] ?? '') === 'sold' ? 'selected' : '' }}>Sold</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Urutkan</label>
+                    <select name="sort">
+                        <option value="newest" {{ ($filters['sort'] ?? 'newest') === 'newest' ? 'selected' : '' }}>Terbaru</option>
+                        <option value="price_asc" {{ ($filters['sort'] ?? '') === 'price_asc' ? 'selected' : '' }}>Harga ↑</option>
+                        <option value="price_desc" {{ ($filters['sort'] ?? '') === 'price_desc' ? 'selected' : '' }}>Harga ↓</option>
+                        <option value="views" {{ ($filters['sort'] ?? '') === 'views' ? 'selected' : '' }}>Terpopuler</option>
                     </select>
                 </div>
                 <div class="filter-actions">
@@ -294,7 +312,17 @@
                         </div>
                         <p class="card-name">{{ $product->name }}</p>
                         <p class="card-price {{ $product->is_sold ? 'sold' : '' }}">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
-                        <p class="card-meta">Size {{ $product->size }} · Kondisi {{ $product->condition }}</p>
+                        <p class="card-meta">Size {{ $product->size }} · Kondisi {{ $product->condition }}
+                            @if($product->is_sold)
+                                · <span style="color:#991b1b;font-weight:700;">Terjual</span>
+                            @elseif($product->stock > 0 && $product->stock <= 3)
+                                · <span style="color:#92400e;font-weight:700;">Sisa {{ $product->stock }}</span>
+                            @elseif($product->stock > 0)
+                                · <span style="color:#166534;font-weight:700;">Stok {{ $product->stock }}</span>
+                            @else
+                                · <span style="color:#991b1b;font-weight:700;">Habis</span>
+                            @endif
+                        </p>
                         @if(!$product->is_sold)
                         <div class="channel-links">
                             <a class="channel-link" href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" title="WhatsApp"><img src="/icons/whatsapp.jpg" alt="WA"></a>
@@ -308,6 +336,13 @@
                         </div>
                         <div class="actions">
                             <a class="btn btn-secondary" href="{{ route('catalog.show', $product->slug) }}">Detail</a>
+                            @auth
+                            <form method="POST" action="{{ route('cart.store', $product->slug) }}" style="display:inline;">
+                                @csrf
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary" style="flex:1;">+ Keranjang</button>
+                            </form>
+                            @endauth
                             <a class="btn btn-primary" href="{{ $waLink }}" target="_blank" rel="noopener noreferrer">Chat</a>
                         </div>
                         @else

@@ -6,6 +6,9 @@ return [
     'store_about'   => env('STORE_ABOUT', 'Kami adalah toko thrift yang fokus pada hoodie dan fashion streetwear pilihan dengan kualitas terbaik.'),
     'store_since'   => env('STORE_SINCE', '2024'),
     'store_location'=> env('STORE_LOCATION', 'Indonesia'),
+    'store_lat'     => env('STORE_LAT', '-6.1839'),
+    'store_lng'     => env('STORE_LNG', '106.8698'),
+    'store_city'    => env('STORE_CITY', 'Cempaka Putih, Jakarta Pusat'),
     'whatsapp_number' => env('WHATSAPP_NUMBER', '6281234567890'),
     'catalog_season' => env('CATALOG_SEASON', 'FALL WINTER 2026'),
     'catalog_title' => env('CATALOG_TITLE', 'THRIFT LOOKBOOK'),
@@ -33,6 +36,14 @@ return [
         'shopee' => env('SOCIAL_SHOPEE', 'https://shopee.co.id/'),
     ],
     'cover_image' => env('CATALOG_COVER_IMAGE', 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80'),
+    'use_fulltext_search' => (bool) env('CATALOG_USE_FULLTEXT_SEARCH', false),
+
+    'landing_hero' => [
+        'title' => env('LANDING_HERO_TITLE', env('CATALOG_TITLE', 'THRIFT LOOKBOOK')),
+        'subtitle' => env('LANDING_HERO_SUBTITLE', env('BRAND_TAGLINE', env('STORE_TAGLINE', 'Hoodie thrift pilihan dengan kondisi terbaik.'))),
+        'cta_text' => env('LANDING_HERO_CTA_TEXT', 'Lihat Katalog'),
+        'image' => env('LANDING_HERO_IMAGE', env('CATALOG_COVER_IMAGE', 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80')),
+    ],
 
     // Brand storytelling — Slow Fashion & nilai brand
     'brand_story' => [

@@ -14,7 +14,10 @@
         </nav>
         <div class="topbar-auth">
             @auth
+                <a href="{{ route('cart.index') }}" class="btn-login">🛒</a>
+                <a href="{{ route('member.profile') }}" class="btn-login">👤 Profil</a>
                 <a href="{{ route('wishlist.index') }}" class="btn-login">♥ Wishlist</a>
+                <a href="{{ route('member.notifications') }}" class="btn-login">🔔 Notifikasi</a>
                 <form method="POST" action="{{ route('member.logout') }}" style="display:inline;">
                     @csrf
                     <button type="submit" class="btn-login" style="border:0;cursor:pointer;background:none;font-family:inherit;">Logout</button>

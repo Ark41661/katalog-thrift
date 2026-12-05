@@ -24,8 +24,8 @@
         .stat-num{font-size:36px;font-weight:900;line-height:1;}
         .stat-label{font-size:12px;color:#6b7280;margin-top:6px;letter-spacing:.5px;}
         .stat-card.accent .stat-num{color:#dc2626;}
-        .stat-card.gold .stat-num{color:#f59e0b;}
         .stat-card.green .stat-num{color:#059669;}
+        .stat-card.gold .stat-num{color:#f59e0b;}
         .section{background:#fff;border:1px solid #e5e7eb;padding:20px;margin-bottom:20px;}
         .section-title{font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#6b7280;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
         .tier-badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
@@ -38,6 +38,13 @@
         th{font-weight:700;background:#f9fafb;}
         .stars{color:#f59e0b;}
         .alert-success{background:#dcfce7;color:#166534;padding:12px 16px;font-size:13px;margin-bottom:20px;border:1px solid #bbf7d0;}
+        .funnel{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;}
+        .funnel-step{flex:1;min-width:140px;background:#f9fafb;border:1px solid #e5e7eb;padding:20px;text-align:center;}
+        .funnel-num{font-size:28px;font-weight:900;}
+        .funnel-label{font-size:11px;color:#6b7280;margin-top:4px;}
+        .funnel-rate{font-size:13px;font-weight:700;margin-top:8px;padding:4px 10px;display:inline-block;}
+        .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+        @media(max-width:900px){.two-col{grid-template-columns:1fr}}
         form.logout-form button{background:none;border:0;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;}
         form.logout-form button:hover{color:#fff;}
     </style>
@@ -51,9 +58,15 @@
         <nav class="sidebar-nav">
             <a href="{{ route('partner.dashboard') }}"><span class="nav-icon">📊</span> Dashboard</a>
             <a href="{{ route('partner.products.index') }}"><span class="nav-icon">📦</span> Produk Saya</a>
+            <a href="{{ route('partner.orders.index') }}"><span class="nav-icon">📋</span> Pesanan</a>
+            <a href="{{ route('partner.sales.index') }}"><span class="nav-icon">💰</span> Laporan Penjualan</a>
             <a href="{{ route('partner.analytics') }}" class="active"><span class="nav-icon">📈</span> Analitik</a>
+            <a href="{{ route('partner.payouts.index') }}"><span class="nav-icon">💳</span> Pencairan Dana</a>
             <a href="{{ route('partner.questions.index') }}"><span class="nav-icon">❓</span> Pertanyaan</a>
+            <a href="{{ route('partner.chat.index') }}"><span class="nav-icon">💬</span> Chat Pelanggan</a>
+            <a href="{{ route('partner.notifications') }}"><span class="nav-icon">🔔</span> Notifikasi</a>
             <a href="{{ route('partner.profile') }}"><span class="nav-icon">🏪</span> Profil Toko</a>
+            <a href="{{ route('partners.show', $partner->store_slug) }}" target="_blank"><span class="nav-icon">👁</span> Lihat Toko</a>
         </nav>
         <div class="sidebar-footer">
             <form method="POST" action="{{ route('partner.logout') }}" class="logout-form">
@@ -64,8 +77,8 @@
 
     <main class="main">
         <div class="page-header">
-            <h1>📈 Analitik Toko</h1>
-            <p>Data kinerja toko dan produk kamu.</p>
+            <h1>📈 Analitik & Konversi</h1>
+            <p>Data kinerja toko dan tingkat konversi penjualan.</p>
         </div>
 
         @if(session('success'))
@@ -95,6 +108,72 @@
             </div>
         </div>
 
+        {{-- CONVERSION FUNNEL --}}
+        <div class="section">
+            <div class="section-title">🔁 Corong Konversi</div>
+            <div class="funnel">
+                <div class="funnel-step">
+                    <div class="funnel-num">{{ number_format($totalViews) }}</div>
+                    <div class="funnel-label">👁 Dilihat</div>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-num">{{ number_format($totalWaClicks) }}</div>
+                    <div class="funnel-label">💬 Klik WA</div>
+                    <div class="funnel-rate" style="background:#fef3c7;color:#92400e;">{{ $viewToWaRate }}%</div>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-num">{{ $totalOrders }}</div>
+                    <div class="funnel-label">📋 Pesanan</div>
+                    <div class="funnel-rate" style="background:#dbeafe;color:#1e40af;">{{ $waToOrderRate }}%</div>
+                </div>
+                <div class="funnel-step">
+                    <div class="funnel-num">{{ $completedOrders }}</div>
+                    <div class="funnel-label">✅ Selesai</div>
+                </div>
+            </div>
+            <p style="font-size:12px;color:#6b7280;margin-top:8px;">
+                Dari lihat ke pesan: <strong>{{ $viewToOrderRate }}%</strong> ·
+                Komisi platform: <strong>{{ $commissionRate }}%</strong>
+            </p>
+        </div>
+
+        <div class="two-col">
+            {{-- MONTHLY SALES TREND --}}
+            <div class="section">
+                <div class="section-title">📊 Tren Penjualan Bulanan</div>
+                @if($monthlySales->isEmpty())
+                    <p style="color:#6b7280;">Belum ada data.</p>
+                @else
+                    <table>
+                        <thead><tr><th>Bulan</th><th>Pesanan</th><th>Penjualan</th><th>Pendapatan</th></tr></thead>
+                        <tbody>
+                            @foreach($monthlySales as $m)
+                            <tr>
+                                <td>{{ \Carbon\Carbon::createFromFormat('Y-m', $m->month)->format('M Y') }}</td>
+                                <td>{{ $m->orders }}</td>
+                                <td>Rp {{ number_format($m->sales, 0, ',', '.') }}</td>
+                                <td style="color:#059669;font-weight:700;">Rp {{ number_format($m->earnings, 0, ',', '.') }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+
+            {{-- FINANCIAL SUMMARY --}}
+            <div class="section">
+                <div class="section-title">💰 Ringkasan Keuangan</div>
+                <table>
+                    <tr><th style="width:160px;">Penjualan Kotor</th><td>Rp {{ number_format($grossSales, 0, ',', '.') }}</td></tr>
+                    <tr><th>Total Komisi</th><td>Rp {{ number_format($totalCommission, 0, ',', '.') }}</td></tr>
+                    <tr><th>Pendapatan Bersih</th><td style="color:#059669;font-weight:900;">Rp {{ number_format($netEarnings, 0, ',', '.') }}</td></tr>
+                    <tr><th>Total Pesanan</th><td>{{ $totalOrders }}</td></tr>
+                    <tr><th>Komisi Platform</th><td>{{ $commissionRate }}%</td></tr>
+                </table>
+            </div>
+        </div>
+
+        {{-- TIER --}}
         <div class="section">
             <div class="section-title">🏆 Tier Toko</div>
             <p style="font-size:18px;font-weight:900;">
@@ -105,8 +184,9 @@
             </p>
         </div>
 
+        {{-- TOP PRODUCTS --}}
         <div class="section">
-            <div class="section-title">Produp Terpopuler</div>
+            <div class="section-title">Produk Terpopuler</div>
             @if($topProducts->isEmpty())
                 <p style="color:#6b7280;">Belum ada data.</p>
             @else
@@ -126,6 +206,7 @@
             @endif
         </div>
 
+        {{-- RATING DISTRIBUTION --}}
         <div class="section">
             <div class="section-title">Distribusi Rating</div>
             @php $total = array_sum($reviewStats->toArray()); @endphp
@@ -142,26 +223,6 @@
                     <span style="width:40px;text-align:right;color:#6b7280;">{{ $count }}</span>
                 </div>
             @endfor
-        </div>
-
-        <div class="section">
-            <div class="section-title">Tren 30 Hari Terakhir</div>
-            @if($dailyData->isEmpty())
-                <p style="color:#6b7280;">Belum ada data harian.</p>
-            @else
-                <table>
-                    <thead><tr><th>Tanggal</th><th>Dilihat</th><th>Klik WA</th></tr></thead>
-                    <tbody>
-                        @foreach($dailyData as $d)
-                        <tr>
-                            <td>{{ \Carbon\Carbon::parse($d->date)->format('d M Y') }}</td>
-                            <td>{{ number_format($d->views) }}</td>
-                            <td>{{ number_format($d->wa_clicks) }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
         </div>
     </main>
 </body>

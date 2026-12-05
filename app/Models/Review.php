@@ -26,4 +26,19 @@ class Review extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function helpfulness()
+    {
+        return $this->hasMany(ReviewHelpfulness::class);
+    }
+
+    public function helpfulCount()
+    {
+        return $this->helpfulness()->where('vote', true)->count();
+    }
+
+    public function unhelpfulCount()
+    {
+        return $this->helpfulness()->where('vote', false)->count();
+    }
 }

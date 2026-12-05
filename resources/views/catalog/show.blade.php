@@ -333,6 +333,17 @@
                 <div class="meta-table">
                     <p class="row meta"><span class="label">Size</span> <span>{{ $product->size }}</span></p>
                     <p class="row meta"><span class="label">Kondisi</span> <span>{{ $product->condition }}</span></p>
+                    <p class="row meta"><span class="label">Stok</span> <span>
+                        @if($product->is_sold)
+                            <span style="color:#991b1b;font-weight:700;">Terjual</span>
+                        @elseif($product->stock > 0 && $product->stock <= 3)
+                            <span style="color:#92400e;font-weight:700;">Sisa {{ $product->stock }}</span>
+                        @elseif($product->stock > 0)
+                            <span style="color:#166534;font-weight:700;">Tersedia</span>
+                        @else
+                            <span style="color:#991b1b;font-weight:700;">Habis</span>
+                        @endif
+                    </span></p>
                 </div>
 
                 @if($product->has_variants && $product->variants->isNotEmpty())
@@ -396,6 +407,22 @@
                             {{ $inWishlist ? '♥ Tersimpan' : '♡ Simpan' }}
                         </button>
                     </form>
+                    @if(($product->stock ?? 0) <= 0)
+                    <form method="POST" action="{{ route('member.restock-alert.toggle', $product->slug) }}" style="flex:1;">
+                        @csrf
+                        @php $hasAlert = auth()->check() && auth()->user()->restockAlerts()->where('product_id', $product->id)->exists(); @endphp
+                        <button type="submit" style="width:100%;padding:12px;border:1px solid var(--border);background:{{ $hasAlert ? '#fef3c7' : '#fff' }};color:{{ $hasAlert ? '#92400e' : '#111827' }};font-size:14px;font-weight:700;cursor:pointer;">
+                            {{ $hasAlert ? '🔔 Sudah Didaftarkan' : '🔔 Beri Tahu Saat Restock' }}
+                        </button>
+                    </form>
+                    @else
+                    <form method="POST" action="{{ route('cart.store', $product->slug) }}" style="flex:1;">
+                        @csrf
+                        <input type="hidden" name="variant_id" id="cart-variant-id" value="">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" style="width:100%;padding:12px;border:0;background:#111827;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">+ Keranjang</button>
+                    </form>
+                    @endif
                     @endauth
                     <a class="btn btn-primary" href="{{ $whatsappLink }}" target="_blank" rel="noopener noreferrer" id="wa-order-btn" data-base-url="{{ $whatsappLink }}">Pesan via WhatsApp</a>
                 </div>
@@ -446,6 +473,11 @@
                 </form>
                 @endif
                 <a href="{{ route('partners.show', $product->partner->store_slug) }}" class="mitra-btn">Lihat Toko →</a>
+                @auth
+                <a href="{{ route('member.chat.start', $product->partner) }}" class="mitra-btn" style="background:#059669;color:#fff;border:0;">💬 Chat Penjual</a>
+                @else
+                <a href="{{ route('member.login') }}" class="mitra-btn" style="background:#059669;color:#fff;border:0;">💬 Chat Penjual</a>
+                @endauth
             </div>
         </div>
         @endif
@@ -508,6 +540,9 @@
             @if($product->reviews->isNotEmpty())
             <div class="review-list" style="margin-top:16px;">
                 @foreach($product->reviews->sortByDesc('created_at') as $review)
+                @php
+                    $userVote = auth()->check() ? $review->helpfulness()->where('user_id', auth()->id())->first() : null;
+                @endphp
                 <div class="review-item">
                     <div class="review-header">
                         <div>
@@ -517,6 +552,18 @@
                         <span class="review-date">{{ $review->created_at->format('d M Y') }}</span>
                     </div>
                     @if($review->comment)<p class="review-comment">{{ $review->comment }}</p>@endif
+                    <div style="display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #f3f4f6;">
+                        @auth
+                        <button class="helpful-btn {{ $userVote && $userVote->vote ? 'active' : '' }}" data-review="{{ $review->id }}" data-vote="1" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid #e5e7eb;background:{{ $userVote && $userVote->vote ? '#f0fdf4' : '#fff' }};color:{{ $userVote && $userVote->vote ? '#16a34a' : '#6b7280' }};font-size:12px;font-weight:600;cursor:pointer;border-radius:6px;">
+                            👍 Membantu <span class="count">{{ $review->helpfulCount() }}</span>
+                        </button>
+                        <button class="helpful-btn {{ $userVote !== null && !$userVote->vote ? 'active' : '' }}" data-review="{{ $review->id }}" data-vote="0" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid #e5e7eb;background:{{ $userVote !== null && !$userVote->vote ? '#fef2f2' : '#fff' }};color:{{ $userVote !== null && !$userVote->vote ? '#dc2626' : '#6b7280' }};font-size:12px;font-weight:600;cursor:pointer;border-radius:6px;">
+                            👎 Tidak <span class="count">{{ $review->unhelpfulCount() }}</span>
+                        </button>
+                        @else
+                        <span style="font-size:12px;color:#9ca3af;">👍 {{ $review->helpfulCount() }} · 👎 {{ $review->unhelpfulCount() }}</span>
+                        @endauth
+                    </div>
                 </div>
                 @endforeach
             </div>
@@ -727,7 +774,39 @@
             const baseUrl = waBtn.dataset.baseUrl;
             waBtn.href = baseUrl + '?size=' + encodeURIComponent(size) + '&price=' + encodeURIComponent(price);
         }
+
+        const cartVariant = document.getElementById('cart-variant-id');
+        if (cartVariant) cartVariant.value = el.value;
     }
+
+    // Review Helpfulness
+    document.querySelectorAll('.helpful-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const reviewId = this.dataset.review;
+            const vote = this.dataset.vote === '1';
+
+            fetch('/review/' + reviewId + '/helpful', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                body: JSON.stringify({vote: vote})
+            })
+            .then(r => r.json())
+            .then(data => {
+                const container = this.closest('.review-item');
+                const btns = container.querySelectorAll('.helpful-btn');
+                btns.forEach(b => {
+                    const v = b.dataset.vote === '1';
+                    const isActive = data.vote === v || (data.vote === null && false);
+                    b.style.background = isActive ? (v ? '#f0fdf4' : '#fef2f2') : '#fff';
+                    b.style.color = isActive ? (v ? '#16a34a' : '#dc2626') : '#6b7280';
+                });
+                const helpfulCount = container.querySelectorAll('.helpful-btn')[0].querySelector('.count');
+                const unhelpfulCount = container.querySelectorAll('.helpful-btn')[1].querySelector('.count');
+                helpfulCount.textContent = data.helpful;
+                unhelpfulCount.textContent = data.unhelpful;
+            });
+        });
+    });
     </script>
 </body>
 </html>
