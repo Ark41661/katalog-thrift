@@ -109,18 +109,31 @@
         </div>
     </form>
 
+    @php
+        $existingItems = $outfit->items
+            ->filter(fn($i) => $i->product !== null)
+            ->map(fn($i) => [
+                'id'    => $i->product->id,
+                'name'  => $i->product->name,
+                'brand' => $i->product->brand,
+                'size'  => $i->product->size,
+                'image' => $i->product->image_url,
+                'store' => $i->product->partner?->store_name,
+                'note'  => $i->note,
+            ])
+            ->values();
+
+        $existingHotspots = $outfit->items
+            ->filter(fn($i) => $i->hotspot_x !== null && $i->hotspot_y !== null)
+            ->mapWithKeys(fn($i) => [
+                $i->product_id => ['x' => $i->hotspot_x, 'y' => $i->hotspot_y],
+            ]);
+    @endphp
+
     @push('scripts')
     <script>
-        const existingItems = @json($outfit->items->map(fn($i) => [
-            'id'    => $i->product->id,
-            'name'  => $i->product->name,
-            'brand' => $i->product->brand,
-            'size'  => $i->product->size,
-            'image' => $i->product->image_url,
-            'store' => $i->product->partner?->store_name,
-            'note'  => $i->note,
-        ]));
-        const existingHotspots = @json($outfit->items->filter(fn($i) => $i->hotspot_x !== null)->mapWithKeys(fn($i) => [$i->product_id => ['x' => $i->hotspot_x, 'y' => $i->hotspot_y]]));
+        const existingItems = @json($existingItems);
+        const existingHotspots = @json($existingHotspots);
 
         const selected = [...existingItems];
         const hotspots = { ...existingHotspots };

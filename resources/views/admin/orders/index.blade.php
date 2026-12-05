@@ -37,7 +37,7 @@
                         <td class="whitespace-nowrap text-xs">{{ $o->payment_method === 'cod' ? 'COD' : 'Transfer' }}</td>
                         <td><span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold uppercase">{{ $o->status }}</span></td>
                         <td class="whitespace-nowrap text-xs text-ink-muted">{{ $o->created_at->format('d/m/Y H:i') }}</td>
-                        <td><a href="{{ route('orders.show', $o) }}" target="_blank" rel="noopener noreferrer" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">Detail</a></td>
+                        <td><a href="{{ route('admin.orders.show', $o) }}" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">Detail</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="10" class="py-10 text-center text-sm text-ink-muted">Belum ada pesanan.</td></tr>

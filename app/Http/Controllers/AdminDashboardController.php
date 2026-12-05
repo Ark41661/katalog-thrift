@@ -7,12 +7,15 @@ use App\Models\Partner;
 use App\Models\Payout;
 use App\Models\Product;
 use App\Models\ProductReport;
+use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\UgcPhoto;
 use App\Models\User;
 use App\Models\WebReport;
 use App\Http\Controllers\Admin\AdminTreasuryController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AdminDashboardController extends Controller
@@ -60,6 +63,92 @@ class AdminDashboardController extends Controller
             'activeStatus'=> $status,
             'storeName'   => config('catalog.store_name'),
         ]);
+    }
+
+    public function showOrder(Order $order): View
+    {
+        $order->load(['user', 'items.product.partner', 'items.variant']);
+
+        return view('admin.orders.show', [
+            'order'     => $order,
+            'storeName' => config('catalog.store_name'),
+        ]);
+    }
+
+    public function updateOrderStatus(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', 'in:pending,paid,processed,shipped,delivered,cancelled'],
+        ]);
+
+        $targetStatus = $data['status'];
+
+        DB::transaction(function () use ($order, $targetStatus) {
+            $locked = Order::where('id', $order->id)->lockForUpdate()->firstOrFail();
+            $previous = $locked->status;
+
+            if ($previous === $targetStatus) {
+                return;
+            }
+
+            $updates = ['status' => $targetStatus];
+
+            // Restore stock if cancelling a non-cancelled order
+            if ($targetStatus === 'cancelled' && $previous !== 'cancelled') {
+                $locked->load('items');
+                foreach ($locked->items as $item) {
+                    if ($item->variant_id) {
+                        $variant = ProductVariant::where('id', $item->variant_id)->lockForUpdate()->first();
+                        if ($variant) {
+                            $variant->increment('stock', $item->quantity);
+                            $variant->update(['is_sold' => false]);
+                        }
+                    }
+                    if ($item->product_id) {
+                        $product = Product::where('id', $item->product_id)->lockForUpdate()->first();
+                        if ($product) {
+                            $product->increment('stock', $item->quantity);
+                            $product->update(['is_sold' => false]);
+                        }
+                    }
+                }
+            }
+
+            // Record paid_at & compute idempotent commission when transitioning to paid
+            if ($targetStatus === 'paid') {
+                $updates['paid_at'] = $locked->paid_at ?? now();
+                $locked->load('items.product.partner');
+
+                $earningsByPartner = [];
+                foreach ($locked->items as $item) {
+                    $partner = $item->product?->partner;
+                    if (!$partner) {
+                        continue;
+                    }
+                    if ((float) $item->partner_earnings > 0 || (float) $item->commission_amount > 0) {
+                        continue;
+                    }
+                    $rate = (float) ($partner->commission_rate ?? 5);
+                    $commission = round($item->subtotal * ($rate / 100), 2);
+                    $earnings = round($item->subtotal - $commission, 2);
+
+                    $item->update([
+                        'commission_amount' => $commission,
+                        'partner_earnings'  => $earnings,
+                    ]);
+
+                    $earningsByPartner[$partner->id] = ($earningsByPartner[$partner->id] ?? 0) + $earnings;
+                }
+
+                foreach ($earningsByPartner as $partnerId => $added) {
+                    Partner::where('id', $partnerId)->increment('total_earnings', $added);
+                }
+            }
+
+            $locked->update($updates);
+        });
+
+        return back()->with('success', "Status pesanan #{$order->order_number} diperbarui menjadi " . strtoupper($targetStatus) . '.');
     }
 
     public function analytics(): View

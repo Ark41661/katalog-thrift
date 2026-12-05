@@ -310,6 +310,8 @@ Route::prefix(config('admin.entry_path'))->group(function () {
 
         // Pesanan (semua)
         Route::get('/pesanan', [AdminDashboardController::class, 'orders'])->name('admin.orders.index');
+        Route::get('/pesanan/{order}', [AdminDashboardController::class, 'showOrder'])->name('admin.orders.show');
+        Route::put('/pesanan/{order}/status', [AdminDashboardController::class, 'updateOrderStatus'])->name('admin.orders.update-status');
 
         // Pencairan Dana
         Route::get('/treasury', [AdminTreasuryController::class, 'index'])->name('admin.treasury.index');
