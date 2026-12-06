@@ -98,6 +98,15 @@ class PartnerPayoutController extends Controller
                 ]);
 
                 $lockedPartner->increment('pending_payout', $amount);
+
+                // Save default bank details automatically if partner hasn't set them yet
+                if (empty($lockedPartner->bank_account)) {
+                    $lockedPartner->update([
+                        'bank_name'    => $data['bank_name'],
+                        'bank_account' => $data['bank_account'],
+                        'bank_holder'  => $data['bank_holder'],
+                    ]);
+                }
             });
         } catch (\RuntimeException $e) {
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);

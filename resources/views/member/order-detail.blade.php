@@ -34,8 +34,14 @@
     $waUrl = "https://wa.me/{$waNumber}?text={$waMessage}";
     $itemsSubtotal = $order->items->sum('subtotal');
     $isProofPdf = $order->payment_proof_path && str_ends_with(strtolower($order->payment_proof_path), '.pdf');
+    $midtransReady = \App\Services\MidtransService::isConfigured();
 @endphp
 <x-layouts.public :title="'Pesanan #' . $order->order_number" :store-name="$storeName">
+    @if($midtransReady && $order->status === 'pending' && $order->payment_method !== 'cod')
+        @push('head')
+            <script src="{{ \App\Services\MidtransService::snapJsUrl() }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+        @endpush
+    @endif
     <section class="container-editorial max-w-3xl py-8 lg:py-10">
         <a href="{{ route('orders.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink">
             ← Kembali ke Semua Pesanan
@@ -137,6 +143,19 @@
                 </div>
             @else
                 <div class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+                    @if($midtransReady)
+                        <div class="mb-4 rounded-xl border border-cobalt/30 bg-white p-4">
+                            <p class="text-xs font-extrabold text-cobalt">⚡ Bayar Instan Otomatis (QRIS · Virtual Account · E-Wallet)</p>
+                            <p class="mt-1 text-[11px] text-ink-muted">Pembayaran terverifikasi otomatis tanpa perlu unggah bukti transfer.</p>
+                            <form method="POST" action="{{ route('orders.pay-midtrans', $order) }}" class="mt-3">
+                                @csrf
+                                <button type="button" onclick="payWithMidtrans()" id="midtrans-pay-btn" class="btn-primary py-2.5 text-xs">
+                                    ⚡ Bayar Sekarang via Midtrans
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+
                     <p class="font-extrabold">💳 Instruksi Transfer Bank</p>
                     <dl class="mt-3 space-y-1.5 text-xs">
                         <div class="flex justify-between"><dt class="text-amber-800">Bank</dt><dd class="font-bold">{{ $bankName }}</dd></div>
@@ -317,6 +336,37 @@
                         setTimeout(() => btn.textContent = '📋 Salin Resi', 2000);
                     }
                 });
+            }
+
+            async function payWithMidtrans() {
+                const btn = document.getElementById('midtrans-pay-btn');
+                if (btn) { btn.disabled = true; btn.textContent = 'Membuka Pembayaran...'; }
+                try {
+                    const res = await fetch('{{ route("orders.pay-midtrans", $order) }}', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                    });
+                    const data = await res.json();
+                    if (data.success && data.snap_token && window.snap) {
+                        window.snap.pay(data.snap_token, {
+                            onSuccess: () => window.location.reload(),
+                            onPending: () => window.location.reload(),
+                            onError: () => { if (btn) { btn.disabled = false; btn.textContent = '⚡ Bayar Sekarang via Midtrans'; } },
+                            onClose: () => { if (btn) { btn.disabled = false; btn.textContent = '⚡ Bayar Sekarang via Midtrans'; } },
+                        });
+                    } else if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        alert(data.message || 'Gagal membuka Midtrans.');
+                        if (btn) { btn.disabled = false; btn.textContent = '⚡ Bayar Sekarang via Midtrans'; }
+                    }
+                } catch (e) {
+                    alert('Gagal terhubung ke server pembayaran.');
+                    if (btn) { btn.disabled = false; btn.textContent = '⚡ Bayar Sekarang via Midtrans'; }
+                }
             }
         </script>
     @endpush

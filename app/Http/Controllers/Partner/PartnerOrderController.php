@@ -121,6 +121,10 @@ class PartnerOrderController extends Controller
             }
         }
 
+        if (in_array($next, ['paid', 'shipped'], true)) {
+            \App\Services\TransactionalMailService::sendOrderStatus($order, $next);
+        }
+
         $statusLabels = [
             'paid'      => 'Pembayaran dikonfirmasi',
             'processed' => 'Pesanan diproses',

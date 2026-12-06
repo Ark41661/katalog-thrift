@@ -37,18 +37,21 @@
                 </div>
 
                 <div>
-                    <label for="bank_name" class="label-editorial">Nama Bank *</label>
-                    <input id="bank_name" type="text" name="bank_name" required value="{{ old('bank_name') }}" placeholder="BCA / Mandiri / BRI / BNI / dll" class="input-editorial">
+                    <div class="flex items-center justify-between">
+                        <label for="bank_name" class="label-editorial">Nama Bank *</label>
+                        <a href="{{ route('partner.profile') }}" class="text-[11px] font-semibold text-accent hover:underline">Ubah rekening default →</a>
+                    </div>
+                    <input id="bank_name" type="text" name="bank_name" required value="{{ old('bank_name', $partner->bank_name) }}" placeholder="BCA / Mandiri / BRI / BNI / dll" class="input-editorial">
                 </div>
 
                 <div>
                     <label for="bank_account" class="label-editorial">Nomor Rekening *</label>
-                    <input id="bank_account" type="text" name="bank_account" required value="{{ old('bank_account') }}" placeholder="1234567890" class="input-editorial tabular-nums">
+                    <input id="bank_account" type="text" name="bank_account" required value="{{ old('bank_account', $partner->bank_account) }}" placeholder="1234567890" class="input-editorial tabular-nums">
                 </div>
 
                 <div>
                     <label for="bank_holder" class="label-editorial">Nama Pemilik Rekening *</label>
-                    <input id="bank_holder" type="text" name="bank_holder" required value="{{ old('bank_holder') }}" placeholder="Nama sesuai buku tabungan" class="input-editorial">
+                    <input id="bank_holder" type="text" name="bank_holder" required value="{{ old('bank_holder', $partner->bank_holder) }}" placeholder="Nama sesuai buku tabungan" class="input-editorial">
                 </div>
 
                 <div>

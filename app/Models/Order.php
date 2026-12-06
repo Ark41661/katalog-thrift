@@ -18,6 +18,8 @@ class Order extends Model
         'payment_proof_path', 'payment_proof_uploaded_at',
         'tracking_number', 'shipped_at', 'delivered_at',
         'cancelled_at', 'cancel_reason',
+        'payment_gateway', 'payment_snap_token', 'payment_redirect_url',
+        'payment_transaction_id', 'payment_gateway_status',
     ];
 
     protected $casts = [

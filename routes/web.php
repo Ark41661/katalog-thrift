@@ -151,6 +151,7 @@ Route::middleware('member.auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/payment-proof', [OrderController::class, 'uploadPaymentProof'])->name('orders.payment-proof');
+    Route::post('/orders/{order}/pay-midtrans', [\App\Http\Controllers\Payment\MidtransWebhookController::class, 'pay'])->name('orders.pay-midtrans');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/confirm-received', [OrderController::class, 'confirmReceived'])->name('orders.confirm-received');
 
@@ -339,6 +340,9 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::get('/analitik', [AdminDashboardController::class, 'analytics'])->name('admin.analytics');
     });
 });
+
+// Payment Webhooks (CSRF-exempt in bootstrap/app.php, SHA-512 verified)
+Route::post('/webhooks/midtrans', [\App\Http\Controllers\Payment\MidtransWebhookController::class, 'handle'])->name('webhooks.midtrans');
 
 // SEO Sitemap
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');

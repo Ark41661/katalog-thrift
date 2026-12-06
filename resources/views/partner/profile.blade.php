@@ -73,6 +73,25 @@
             </section>
 
             <section class="card-surface p-5 sm:p-6">
+                <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Rekening Bank Pencairan Default</h2>
+                <p class="mt-2 text-xs text-ink-muted">Rekening ini otomatis terisi saat Anda mengajukan pencairan dana.</p>
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label for="bank_name" class="label-editorial">Nama Bank</label>
+                        <input id="bank_name" type="text" name="bank_name" value="{{ old('bank_name', $partner->bank_name) }}" placeholder="BCA / Mandiri / BRI" class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="bank_account" class="label-editorial">No. Rekening</label>
+                        <input id="bank_account" type="text" name="bank_account" value="{{ old('bank_account', $partner->bank_account) }}" placeholder="1234567890" class="input-editorial font-mono">
+                    </div>
+                    <div>
+                        <label for="bank_holder" class="label-editorial">Atas Nama</label>
+                        <input id="bank_holder" type="text" name="bank_holder" value="{{ old('bank_holder', $partner->bank_holder) }}" placeholder="Sesuai buku tabungan" class="input-editorial">
+                    </div>
+                </div>
+            </section>
+
+            <section class="card-surface p-5 sm:p-6">
                 <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Link Toko & Media Sosial</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>

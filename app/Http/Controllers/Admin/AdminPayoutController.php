@@ -65,6 +65,8 @@ class AdminPayoutController extends Controller
             ));
         }
 
+        \App\Services\TransactionalMailService::sendPayoutStatus($updated, 'approved');
+
         return back()->with('success', "Pencairan {$updated->payout_number} disetujui.");
     }
 
@@ -106,6 +108,8 @@ class AdminPayoutController extends Controller
                 route('partner.payouts.index')
             ));
         }
+
+        \App\Services\TransactionalMailService::sendPayoutStatus($updated, 'rejected');
 
         return back()->with('success', "Pencairan {$updated->payout_number} ditolak.");
     }
@@ -153,6 +157,8 @@ class AdminPayoutController extends Controller
                 route('partner.payouts.show', $updated)
             ));
         }
+
+        \App\Services\TransactionalMailService::sendPayoutStatus($updated, 'paid');
 
         return back()->with('success', "Pencairan {$updated->payout_number} ditandai dibayar.");
     }

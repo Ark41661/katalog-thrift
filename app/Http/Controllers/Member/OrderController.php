@@ -79,6 +79,8 @@ class OrderController extends Controller
             }
         }
 
+        \App\Services\TransactionalMailService::sendOrderStatus($order, 'proof_uploaded');
+
         return back()->with('success', 'Bukti transfer berhasil diunggah! Penjual akan segera memverifikasi pembayaranmu.');
     }
 

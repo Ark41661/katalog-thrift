@@ -12,6 +12,7 @@ class Partner extends Model
         'store_name', 'store_slug',
         'description', 'logo', 'location',
         'origin_province', 'origin_city',
+        'bank_name', 'bank_account', 'bank_holder',
         'whatsapp', 'shopee_url', 'tokopedia_url',
         'instagram_url', 'tiktok_url',
         'status', 'rejection_reason',

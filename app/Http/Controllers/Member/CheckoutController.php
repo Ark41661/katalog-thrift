@@ -272,11 +272,16 @@ class CheckoutController extends Controller
 
         if (count($createdOrders) === 1) {
             $order = $createdOrders[0];
+            \App\Services\TransactionalMailService::sendOrderStatus($order, 'created');
             $msg = $order->payment_method === 'cod'
                 ? 'Pesanan COD berhasil dibuat! Siapkan pembayaran tunai saat kurir tiba.'
                 : 'Pesanan berhasil dibuat! Silakan lakukan transfer & konfirmasi pembayaran.';
 
             return redirect()->route('orders.show', $order)->with('success', $msg);
+        }
+
+        foreach ($createdOrders as $ord) {
+            \App\Services\TransactionalMailService::sendOrderStatus($ord, 'created');
         }
 
         $numbers = collect($createdOrders)->pluck('order_number')->implode(', ');
