@@ -39,7 +39,7 @@
         .ugc-product { display: block; margin-top: 10px; font-size: 11px; padding: 6px 10px; background: #f9fafb; border: 1px solid var(--border); color: var(--accent); font-weight: 700; text-align: center; }
         
         /* FORM SUBMIT */
-        .submit-panel { background: #fff; border: 1px solid var(--border); padding: 32px 24px; position: sticky; top: 80px; }
+        .submit-panel { background: #fff; border: 1px solid var(--border); padding: 32px 24px; position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; }
         .submit-panel h3 { font-size: 20px; font-weight: 900; margin-bottom: 16px; }
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--muted); }

@@ -146,7 +146,7 @@
             </button>
         </div>
 
-        <nav aria-label="Navigasi dashboard" class="flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        <nav aria-label="Navigasi dashboard" class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4">
             @foreach($navGroups as $groupKey => $group)
                 @php
                     $hasActive = collect($group['items'])->contains(fn($i) => $i['key'] === $active);
@@ -212,7 +212,7 @@
                     Tutup
                 </button>
             </div>
-            <nav aria-label="Navigasi mobile dashboard" class="flex-1 space-y-2 overflow-y-auto px-3 py-4">
+            <nav aria-label="Navigasi mobile dashboard" class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4">
                 @foreach($navGroups as $groupKey => $group)
                     @php
                         $hasActive = collect($group['items'])->contains(fn($i) => $i['key'] === $active);

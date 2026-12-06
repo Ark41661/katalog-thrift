@@ -144,7 +144,7 @@
 
     {{-- Variants Modal --}}
     <div id="variants-popup" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/55 p-4 backdrop-blur-xs">
-        <div class="card-surface max-h-[80vh] w-full max-w-lg overflow-y-auto p-6 shadow-2xl">
+        <div class="card-surface max-h-[80vh] w-full max-w-lg overflow-y-auto overscroll-contain p-6 shadow-2xl">
             <div class="mb-4 flex items-center justify-between">
                 <h3 id="vars-title" class="text-lg font-extrabold text-ink">Varian Produk</h3>
                 <button type="button" onclick="closeVariants()" aria-label="Tutup modal" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink">✕</button>

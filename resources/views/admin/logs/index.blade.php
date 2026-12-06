@@ -102,7 +102,7 @@
 
     {{-- Minimalist Detail Modal --}}
     <div id="log-detail-modal" onclick="closeLogDetail()" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/60 p-4 backdrop-blur-xs">
-        <div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
+        <div onclick="event.stopPropagation()" class="max-h-[85vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
             <div class="flex items-center justify-between border-b border-border pb-3">
                 <div>
                     <p class="text-[10px] font-bold tracking-widest text-ink-muted uppercase">Rincian Log Aktivitas</p>

@@ -79,7 +79,7 @@
                     @endforeach
                 </div>
 
-                <aside class="card-surface p-5 sm:p-6 lg:sticky lg:top-20">
+                <aside class="card-surface p-5 sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain">
                     <h2 class="border-b border-border pb-3 text-sm font-extrabold tracking-wider text-ink uppercase">Ringkasan Belanja</h2>
                     <div class="mt-4 space-y-2 text-sm">
                         <div class="flex justify-between text-ink-muted">

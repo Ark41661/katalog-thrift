@@ -318,7 +318,7 @@
             </div>
 
             {{-- RIGHT COLUMN: ORDER SUMMARY --}}
-            <aside class="lg:sticky lg:top-20">
+            <aside class="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
                 <div class="card-surface p-5 sm:p-6">
                     <h2 class="mb-4 border-b border-border pb-3 text-sm font-extrabold tracking-wider text-ink uppercase">
                         Ringkasan Pesanan

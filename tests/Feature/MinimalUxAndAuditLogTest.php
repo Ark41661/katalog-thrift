@@ -252,6 +252,8 @@ class MinimalUxAndAuditLogTest extends TestCase
             ->assertSee('ThriftHub')
             ->assertDontSee('KatalogThrift')
             ->assertSee('data-catalog-sidebar', false)
+            ->assertSee('data-catalog-sidebar-scroll', false)
+            ->assertSee('overscroll-contain', false)
             ->assertSee('data-active-filter-chips', false)
             ->assertSee('id="catalog-filter-drawer"', false)
             ->assertSee('Carhartt Detroit Jacket')

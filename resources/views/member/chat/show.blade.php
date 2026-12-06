@@ -76,7 +76,7 @@
             @endif
 
             {{-- Messages Thread --}}
-            <div id="chat-messages" class="flex-1 space-y-3 overflow-y-auto bg-canvas/60 p-4 sm:p-5">
+            <div id="chat-messages" class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-canvas/60 p-4 sm:p-5">
                 @forelse($messages as $msg)
                     @php $isMe = $msg->sender_type === 'member'; @endphp
                     <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }}">

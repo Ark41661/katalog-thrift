@@ -20,7 +20,7 @@
 
         <div class="grid items-start gap-6 lg:grid-cols-[270px_1fr]">
             {{-- SIDEBAR PROFILE CARD --}}
-            <aside class="card-surface p-5 lg:sticky lg:top-20">
+            <aside class="card-surface p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain">
                 <div class="text-center">
                     <div class="mx-auto flex h-18 w-18 items-center justify-center rounded-full bg-charcoal text-2xl font-extrabold text-white">
                         {{ strtoupper(mb_substr($user->name ?? 'M', 0, 1)) }}

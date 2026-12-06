@@ -158,9 +158,9 @@
 
         {{-- E-COMMERCE TWO-COLUMN LAYOUT: STICKY SIDEBAR FILTER + PRODUCT GRID --}}
         <div class="grid gap-7 lg:grid-cols-[260px_1fr] lg:items-start">
-            {{-- DESKTOP STICKY FILTER SIDEBAR --}}
-            <aside aria-label="Filter produk" data-catalog-sidebar class="card-surface hidden p-5 lg:sticky lg:top-20 lg:block">
-                <div class="mb-3 flex items-center justify-between border-b border-border pb-3">
+            {{-- DESKTOP STICKY FILTER SIDEBAR (independently scrollable, isolated from catalog scroll) --}}
+            <aside aria-label="Filter produk" data-catalog-sidebar class="card-surface hidden lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:overflow-hidden">
+                <div class="flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5">
                     <div class="flex items-center gap-2">
                         <h2 class="text-sm font-extrabold tracking-tight text-ink">Filter</h2>
                         @if($activeFilterCount > 0)
@@ -172,7 +172,9 @@
                     @endif
                 </div>
 
-                @include('catalog.partials.filter-fields', ['idPrefix' => 'desk'])
+                <div data-catalog-sidebar-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5">
+                    @include('catalog.partials.filter-fields', ['idPrefix' => 'desk'])
+                </div>
             </aside>
 
             {{-- MAIN PRODUCT COLUMN --}}
@@ -278,7 +280,7 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto px-4 py-4">
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
                 @include('catalog.partials.filter-fields', ['idPrefix' => 'mob'])
             </div>
 

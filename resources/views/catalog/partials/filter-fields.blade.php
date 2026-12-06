@@ -164,7 +164,7 @@
                         class="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                     >
                 @endif
-                <div id="{{ $idPrefix }}-brand-list" class="max-h-48 space-y-0.5 overflow-y-auto pr-1">
+                <div id="{{ $idPrefix }}-brand-list" class="max-h-48 space-y-0.5 overflow-y-auto overscroll-contain pr-1">
                     @foreach($allBrands as $brand)
                         @php $isBrand = $activeBrand === $brand; @endphp
                         <a
@@ -247,7 +247,7 @@
                 <span>Toko Mitra</span>
                 <span class="text-[10px] text-ink-muted">▾</span>
             </summary>
-            <div class="mt-2.5 max-h-44 space-y-0.5 overflow-y-auto pr-1">
+            <div class="mt-2.5 max-h-44 space-y-0.5 overflow-y-auto overscroll-contain pr-1">
                 <a
                     href="{{ $filterUrl([], ['partner']) }}"
                     class="block rounded-lg px-2.5 py-1.5 text-xs transition-colors {{ $activePartner === '' ? 'bg-charcoal font-bold text-white' : 'font-medium text-ink-muted hover:bg-surface-muted hover:text-ink' }}"

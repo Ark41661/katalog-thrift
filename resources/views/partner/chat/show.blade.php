@@ -46,7 +46,7 @@
             </div>
         @endif
 
-        <div id="msg-container" class="flex flex-1 flex-col gap-3 overflow-y-auto bg-canvas/70 p-4 sm:p-6">
+        <div id="msg-container" class="min-h-0 flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-canvas/70 p-4 sm:p-6">
             @if($messages->isEmpty())
                 <p class="my-auto text-center text-sm text-ink-muted">Belum ada pesan dari {{ $conversation->user->name }}.</p>
             @else

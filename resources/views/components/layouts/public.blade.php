@@ -175,7 +175,7 @@
                 </button>
             </div>
 
-            <nav aria-label="Menu mobile" class="flex-1 overflow-y-auto px-3 py-4">
+            <nav aria-label="Menu mobile" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
                 <div class="space-y-1">
                     @foreach($navLinks as $link)
                         <a href="{{ $link['url'] }}" class="flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold {{ $activeNav === $link['key'] ? 'bg-accent-tint text-accent' : 'text-ink hover:bg-surface-muted' }}">
