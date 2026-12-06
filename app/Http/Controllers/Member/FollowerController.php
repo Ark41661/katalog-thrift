@@ -41,17 +41,8 @@ class FollowerController extends Controller
         return back()->with('success', $msg);
     }
 
-    public function following(): View
+    public function following(): RedirectResponse
     {
-        $user = auth()->user();
-        $follows = Follower::with('partner')
-            ->where('user_id', $user->id)
-            ->latest('created_at')
-            ->get();
-
-        return view('member.following', [
-            'follows'   => $follows,
-            'storeName' => config('catalog.store_name'),
-        ]);
+        return redirect()->route('member.profile', ['tab' => 'following']);
     }
 }

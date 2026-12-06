@@ -116,19 +116,23 @@ class ProfileController extends Controller
         $totalQuests = count($quests);
         $doneQuests = count(array_filter($quests, fn($q) => $q['done']));
         $addresses = $user->addresses()->orderByDesc('is_default')->latest()->get();
+        $followedPartners = $user->followers()->with('partner')->latest('created_at')->get()
+            ->filter(fn($f) => $f->partner !== null)
+            ->values();
 
         return view('member.profile', [
-            'user'            => $user,
-            'badges'          => $badges,
-            'logs'            => $logs,
-            'quests'          => $quests,
-            'totalQuests'     => $totalQuests,
-            'doneQuests'      => $doneQuests,
-            'recentOrders'    => $recentOrders,
-            'addresses'       => $addresses,
-            'provinceCityMap' => IndonesiaRegionService::provinceCityMap(),
-            'activeTab'       => request()->get('tab', 'profile'),
-            'storeName'       => config('catalog.store_name'),
+            'user'             => $user,
+            'badges'           => $badges,
+            'logs'             => $logs,
+            'quests'           => $quests,
+            'totalQuests'      => $totalQuests,
+            'doneQuests'       => $doneQuests,
+            'recentOrders'     => $recentOrders,
+            'addresses'        => $addresses,
+            'followedPartners' => $followedPartners,
+            'provinceCityMap'  => IndonesiaRegionService::provinceCityMap(),
+            'activeTab'        => request()->get('tab', 'profile'),
+            'storeName'        => config('catalog.store_name'),
         ]);
     }
 

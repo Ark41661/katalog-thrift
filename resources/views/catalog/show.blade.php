@@ -8,9 +8,6 @@
     $initialSize = $firstAvailableVariant?->size ?? $product->size;
     $initialVariantId = $firstAvailableVariant?->id ?? '';
     $inWishlist = in_array($product->id, $wishlistIds ?? [], true);
-    $hasRestockAlert = auth()->check()
-        ? \App\Models\RestockAlert::where('user_id', auth()->id())->where('product_id', $product->id)->exists()
-        : false;
 
     $productJsonLd = [
         '@context'    => 'https://schema.org/',
@@ -201,16 +198,11 @@
                             </div>
                         @else
                             <div class="rounded-xl border border-accent/25 bg-accent-tint p-3.5 text-center text-xs font-bold text-accent">
-                                Produk ini sudah terjual (SOLD OUT).
+                                Produk thrift unik ini sudah terjual (SOLD OUT).
                             </div>
-                            @auth
-                                <form method="POST" action="{{ route('member.restock-alert.toggle', $product->slug) }}">
-                                    @csrf
-                                    <button type="submit" class="btn-charcoal w-full py-3 text-xs">
-                                        {{ $hasRestockAlert ? '🔔 Notifikasi Restock Aktif (Batalkan)' : '🔔 Beri Tahu Jika Restock' }}
-                                    </button>
-                                </form>
-                            @endauth
+                            <a href="{{ $product->partner ? route('partners.show', $product->partner->store_slug) : route('catalog.index') }}" class="btn-charcoal w-full py-3 text-center text-xs">
+                                {{ $product->partner ? 'Lihat Koleksi Lain dari ' . $product->partner->store_name . ' →' : 'Lihat Produk Lain di Katalog →' }}
+                            </a>
                         @endif
 
                         {{-- Secondary actions: Wishlist + Marketplace links --}}

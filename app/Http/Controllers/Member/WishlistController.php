@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\OutfitSave;
 use App\Models\Product;
 use App\Models\Wishlist;
 use Illuminate\Http\JsonResponse;
@@ -12,14 +13,25 @@ use Illuminate\View\View;
 
 class WishlistController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $wishlists = Wishlist::where('user_id', auth()->id())
             ->with(['product.partner'])
             ->latest('created_at')
             ->get();
 
-        return view('member.wishlist', ['wishlists' => $wishlists]);
+        $savedOutfits = OutfitSave::where('user_id', auth()->id())
+            ->with(['outfit.items.product', 'outfit.partner'])
+            ->latest('created_at')
+            ->get()
+            ->filter(fn($save) => $save->outfit !== null)
+            ->values();
+
+        return view('member.wishlist', [
+            'wishlists'    => $wishlists,
+            'savedOutfits' => $savedOutfits,
+            'activeTab'    => $request->get('tab', 'products'),
+        ]);
     }
 
     public function toggle(Request $request, string $slug): JsonResponse|RedirectResponse

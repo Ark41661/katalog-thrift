@@ -1,5 +1,6 @@
 @php
-    $tab = in_array($activeTab ?? 'profile', ['profile', 'addresses', 'orders', 'quests', 'activity'], true)
+    $followedPartners = $followedPartners ?? collect();
+    $tab = in_array($activeTab ?? 'profile', ['profile', 'addresses', 'orders', 'following', 'quests', 'activity'], true)
         ? ($activeTab ?? 'profile')
         : 'profile';
     $questPercent = $totalQuests > 0 ? round(($doneQuests / $totalQuests) * 100) : 0;
@@ -42,6 +43,7 @@
                             'profile'   => ['label' => '👤 Informasi Akun',  'count' => null],
                             'addresses' => ['label' => '📍 Buku Alamat',      'count' => $addresses->count()],
                             'orders'    => ['label' => '📦 Pesanan Terbaru',  'count' => $recentOrders->count()],
+                            'following' => ['label' => '🏪 Toko Diikuti',     'count' => $followedPartners->count()],
                             'quests'    => ['label' => '🏆 Misi & Badges',    'count' => $badges->count()],
                             'activity'  => ['label' => '⚡ Riwayat Poin',     'count' => null],
                         ];
@@ -241,6 +243,42 @@
                                         <span class="font-extrabold text-accent tabular-nums">Rp {{ number_format($ord->total_amount, 0, ',', '.') }}</span>
                                         <span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">{{ $ord->status }}</span>
                                         <a href="{{ route('orders.show', $ord) }}" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">Detail</a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+
+                {{-- TAB 3B: FOLLOWED STORES (merged from /following) --}}
+                <section id="tab-following" data-tab-panel="following" class="card-surface p-5 sm:p-6 {{ $tab === 'following' ? '' : 'hidden' }}">
+                    <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
+                        <h2 class="text-lg font-extrabold text-ink">Toko Mitra yang Diikuti ({{ $followedPartners->count() }})</h2>
+                        <a href="{{ route('partners.index') }}" class="text-xs font-bold text-accent hover:underline">Jelajahi Toko →</a>
+                    </div>
+
+                    @if($followedPartners->isEmpty())
+                        <p class="py-8 text-center text-xs text-ink-muted">Kamu belum mengikuti toko mitra mana pun.</p>
+                    @else
+                        <div class="mt-4 divide-y divide-border">
+                            @foreach($followedPartners as $follow)
+                                @php $p = $follow->partner; @endphp
+                                <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                                    <div class="flex items-center gap-3">
+                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal text-sm font-extrabold text-white">
+                                            {{ strtoupper(mb_substr($p->store_name, 0, 1)) }}
+                                        </span>
+                                        <div>
+                                            <a href="{{ route('partners.show', $p->store_slug) }}" class="font-extrabold text-ink hover:text-accent">{{ $p->store_name }}</a>
+                                            <p class="text-[11px] text-ink-muted">{{ $p->location ?? 'Indonesia' }} · {{ $p->follower_count ?? 0 }} pengikut</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <a href="{{ route('partners.show', $p->store_slug) }}" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">Kunjungi</a>
+                                        <form method="POST" action="{{ route('partner.follow', $p) }}">
+                                            @csrf
+                                            <button type="submit" class="btn-editorial-sm border border-accent/30 bg-accent-tint text-accent hover:bg-accent hover:text-white">Berhenti</button>
+                                        </form>
                                     </div>
                                 </div>
                             @endforeach

@@ -85,11 +85,6 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
-    public function restockAlerts()
-    {
-        return $this->hasMany(RestockAlert::class);
-    }
-
     public function reviewHelpfulness()
     {
         return $this->hasMany(ReviewHelpfulness::class);

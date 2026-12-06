@@ -15,7 +15,6 @@ use App\Http\Controllers\AdminReviewController;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AdminArticleController;
 use App\Http\Controllers\AdminUgcController;
-use App\Http\Controllers\AdminLandingController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminBadgeController;
 use App\Http\Controllers\CatalogController;
@@ -30,7 +29,6 @@ use App\Http\Controllers\Member\QuestionController;
 use App\Http\Controllers\Member\NotificationController as MemberNotificationController;
 use App\Http\Controllers\Member\AddressController;
 use App\Http\Controllers\Member\ProfileController;
-use App\Http\Controllers\Member\BadgeController;
 use App\Http\Controllers\Member\CartController;
 use App\Http\Controllers\Member\CheckoutController;
 use App\Http\Controllers\Member\OrderController;
@@ -131,8 +129,8 @@ Route::middleware('member.auth')->group(function () {
     Route::delete('/profil/alamat/{address}', [AddressController::class, 'destroy'])->name('member.addresses.destroy');
     Route::put('/profil/alamat/{address}/default', [AddressController::class, 'setDefault'])->name('member.addresses.default');
 
-    // Badges
-    Route::get('/badges', [BadgeController::class, 'index'])->name('member.badges');
+    // Badges (merged into Profile -> Misi & Badges tab)
+    Route::get('/badges', fn() => redirect()->route('member.profile', ['tab' => 'quests']))->name('member.badges');
 
     // Cart
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -155,10 +153,6 @@ Route::middleware('member.auth')->group(function () {
     Route::post('/orders/{order}/payment-proof', [OrderController::class, 'uploadPaymentProof'])->name('orders.payment-proof');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/confirm-received', [OrderController::class, 'confirmReceived'])->name('orders.confirm-received');
-
-    // Restock Alerts
-    Route::get('/restock-alerts', [\App\Http\Controllers\Member\RestockAlertController::class, 'index'])->name('member.restock-alerts');
-    Route::post('/restock-alert/{product:slug}', [\App\Http\Controllers\Member\RestockAlertController::class, 'toggle'])->name('member.restock-alert.toggle');
 
     // Review Helpfulness
     Route::post('/review/{review}/helpful', [\App\Http\Controllers\Member\ReviewHelpfulnessController::class, 'toggle'])->name('review.helpful');
@@ -340,10 +334,6 @@ Route::prefix(config('admin.entry_path'))->group(function () {
             ->name('admin.sales.report');
         Route::get('/laporan-penjualan/struk/{order}', [\App\Http\Controllers\Admin\SalesReportController::class, 'pdf'])
             ->name('admin.sales.receipt');
-
-        // Rekening Admin (balance ledger)
-        Route::get('/rekening-admin', [\App\Http\Controllers\Admin\AdminBalanceController::class, 'index'])
-            ->name('admin.commission.index');
 
         // System Analytics
         Route::get('/analitik', [AdminDashboardController::class, 'analytics'])->name('admin.analytics');

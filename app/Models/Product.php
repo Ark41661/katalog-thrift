@@ -83,11 +83,6 @@ class Product extends Model
         return $this->hasMany(ProductQuestion::class)->whereNotNull('answer');
     }
 
-    public function restockAlerts()
-    {
-        return $this->hasMany(RestockAlert::class);
-    }
-
     public function getAverageRatingAttribute(): float
     {
         return round($this->reviews()->avg('rating') ?? 0, 1);

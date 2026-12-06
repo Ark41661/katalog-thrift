@@ -281,24 +281,6 @@ class PartnerProductController extends Controller
             }
         }
 
-        // Restock notification
-        $oldStock = $product->getOriginal('stock');
-        $newStock = (int) ($data['stock'] ?? $product->stock ?? 0);
-        if ($oldStock === 0 && $newStock > 0) {
-            $alerts = \App\Models\RestockAlert::with('user')
-                ->where('product_id', $product->id)
-                ->where('is_sent', false)
-                ->get();
-            foreach ($alerts as $alert) {
-                $alert->user->notify(new GenericNotification(
-                    "Produk {$product->name} sudah tersedia lagi! Yuk cek sekarang.",
-                    '📦',
-                    route('catalog.show', $product->slug)
-                ));
-                $alert->update(['is_sent' => true, 'sent_at' => now()]);
-            }
-        }
-
         $product->partner->recalculateTier();
 
         return redirect()->route('partner.products.index')

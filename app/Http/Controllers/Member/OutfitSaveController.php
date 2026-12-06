@@ -33,16 +33,8 @@ class OutfitSaveController extends Controller
         return back()->with('success', $saved ? 'Outfit disimpan.' : 'Outfit dihapus dari simpanan.');
     }
 
-    public function index(): View
+    public function index(): RedirectResponse
     {
-        $saves = OutfitSave::where('user_id', auth()->id())
-            ->with(['outfit.products.partner'])
-            ->latest('created_at')
-            ->get();
-
-        return view('member.saved-outfits', [
-            'saves'     => $saves,
-            'storeName' => config('catalog.store_name'),
-        ]);
+        return redirect()->route('wishlist.index', ['tab' => 'outfits']);
     }
 }

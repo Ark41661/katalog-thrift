@@ -43,7 +43,6 @@
             'Keuangan' => [
                 ['key' => 'payouts',       'label' => 'Pencairan Dana',    'url' => route('admin.payouts.index')],
                 ['key' => 'sales',         'label' => 'Laporan Penjualan', 'url' => route('admin.sales.report')],
-                ['key' => 'commission',    'label' => 'Rekening Admin',    'url' => route('admin.commission.index')],
                 ['key' => 'treasury',      'label' => 'Treasury',          'url' => route('admin.treasury.index')],
             ],
             'Konten & Komunitas' => [
