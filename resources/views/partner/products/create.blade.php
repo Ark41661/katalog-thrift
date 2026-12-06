@@ -14,7 +14,47 @@
         @csrf
 
         <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Info Dasar</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div>
+                    <h2 class="text-xs font-extrabold tracking-widest text-ink-muted uppercase">1. Foto Produk & AI Auto-Listing</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted">Unggah foto baju terlebih dahulu, lalu klik <strong>Isi Otomatis dengan AI</strong> untuk mengisi nama, kategori, warna, harga, dan deskripsi.</p>
+                </div>
+            </div>
+            <div class="mt-4 flex gap-2">
+                <button type="button" id="tab-btn-upload" onclick="switchTab('upload')" class="btn-editorial-sm flex-1 bg-charcoal text-white">Upload File</button>
+                <button type="button" id="tab-btn-url" onclick="switchTab('url')" class="btn-editorial-sm flex-1 border border-border-strong bg-surface text-ink-muted">Pakai URL</button>
+            </div>
+            <div id="tab-upload" class="mt-4">
+                <label for="p-img-file" class="label-editorial">Upload Foto Utama (maks 2MB)</label>
+                <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                    <input id="p-img-file" type="file" name="image_file" accept="image/*" onchange="previewFile(this)" class="input-editorial flex-1 file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                    <button
+                        type="button"
+                        id="ai-autofill-btn"
+                        onclick="runAiAutoListing()"
+                        class="btn-primary shrink-0 px-4 py-2.5 text-xs"
+                    >
+                        Isi Otomatis dengan AI
+                    </button>
+                </div>
+                <p id="ai-autofill-status" class="mt-2 hidden rounded-lg border px-3 py-2 text-xs font-semibold"></p>
+                <img id="file-preview" src="" alt="Preview" class="mt-3 hidden max-h-44 rounded-lg border border-border object-cover">
+            </div>
+            <div id="tab-url" class="mt-4 hidden">
+                <label for="p-img-url" class="label-editorial">URL Foto</label>
+                <input id="p-img-url" type="url" name="image" value="{{ old('image') }}" placeholder="https://..." oninput="previewUrl(this.value)" class="input-editorial">
+                <img id="url-preview" src="" alt="Preview" class="mt-3 hidden max-h-40 rounded-lg border border-border object-cover">
+            </div>
+
+            <div class="mt-5 border-t border-border pt-4">
+                <label for="p-gallery" class="label-editorial">Foto Galeri Tambahan (opsional, maks 5 foto — belakang, tag brand, detail bahan/minus)</label>
+                <input id="p-gallery" type="file" name="gallery_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                <p class="mt-1 text-xs text-ink-muted">Pembeli thrift jauh lebih percaya jika ada foto tag, belakang, dan detail bahan.</p>
+            </div>
+        </section>
+
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">2. Info Dasar</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="p-name" class="label-editorial">Nama Produk *</label>
@@ -101,30 +141,6 @@
                     </table>
                 </div>
                 <button type="button" onclick="addSizeRow()" class="btn-editorial-sm mt-3 border border-border-strong bg-surface text-ink">+ Tambah Baris</button>
-            </div>
-        </section>
-
-        <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Foto Produk</h2>
-            <div class="mt-4 flex gap-2">
-                <button type="button" id="tab-btn-upload" onclick="switchTab('upload')" class="btn-editorial-sm flex-1 bg-charcoal text-white">Upload File</button>
-                <button type="button" id="tab-btn-url" onclick="switchTab('url')" class="btn-editorial-sm flex-1 border border-border-strong bg-surface text-ink-muted">Pakai URL</button>
-            </div>
-            <div id="tab-upload" class="mt-4">
-                <label for="p-img-file" class="label-editorial">Upload Foto (maks 2MB)</label>
-                <input id="p-img-file" type="file" name="image_file" accept="image/*" onchange="previewFile(this)" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                <img id="file-preview" src="" alt="Preview" class="mt-3 hidden max-h-40 rounded-lg border border-border object-cover">
-            </div>
-            <div id="tab-url" class="mt-4 hidden">
-                <label for="p-img-url" class="label-editorial">URL Foto</label>
-                <input id="p-img-url" type="url" name="image" value="{{ old('image') }}" placeholder="https://..." oninput="previewUrl(this.value)" class="input-editorial">
-                <img id="url-preview" src="" alt="Preview" class="mt-3 hidden max-h-40 rounded-lg border border-border object-cover">
-            </div>
-
-            <div class="mt-5 border-t border-border pt-4">
-                <label for="p-gallery" class="label-editorial">Foto Galeri Tambahan (opsional, maks 5 foto — belakang, tag brand, detail bahan/minus)</label>
-                <input id="p-gallery" type="file" name="gallery_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                <p class="mt-1 text-xs text-ink-muted">Pembeli thrift jauh lebih percaya jika ada foto tag, belakang, dan detail bahan.</p>
             </div>
         </section>
 
@@ -262,6 +278,64 @@
                 img.classList.remove('hidden');
             } else {
                 img.classList.add('hidden');
+            }
+        }
+
+        async function runAiAutoListing() {
+            const fileInput = document.getElementById('p-img-file');
+            const statusEl = document.getElementById('ai-autofill-status');
+            const btn = document.getElementById('ai-autofill-btn');
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                statusEl.textContent = 'Pilih file foto produk terlebih dahulu sebelum menjalankan AI Auto-Listing.';
+                statusEl.className = 'mt-2 rounded-lg border border-accent/30 bg-accent-tint px-3 py-2 text-xs font-semibold text-accent';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Menganalisa foto...';
+            statusEl.textContent = 'Sedang membaca warna, jenis pakaian, dan menyusun deskripsi...';
+            statusEl.className = 'mt-2 rounded-lg border border-border bg-canvas px-3 py-2 text-xs font-semibold text-ink-muted';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', fileInput.files[0]);
+
+                const res = await fetch('{{ route("partner.products.ai-analyze") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: formData,
+                });
+
+                const json = await res.json();
+                if (!res.ok || !json.ok) {
+                    throw new Error(json.message || 'Gagal menganalisa foto.');
+                }
+
+                const d = json.data;
+                if (d.name) document.getElementById('p-name').value = d.name;
+                if (d.brand) document.getElementById('p-brand').value = d.brand;
+                if (d.product_type) document.getElementById('p-type').value = d.product_type;
+                if (d.style_type) document.getElementById('p-style').value = d.style_type;
+                if (d.price) document.getElementById('p-price').value = d.price;
+                if (d.size) document.getElementById('p-size').value = d.size;
+                if (d.condition) document.getElementById('p-cond').value = d.condition;
+                if (d.description) document.getElementById('p-desc').value = d.description;
+                if (d.chest_cm) document.getElementById('p-chest').value = d.chest_cm;
+                if (d.length_cm) document.getElementById('p-length').value = d.length_cm;
+
+                const engineLbl = d.engine === 'gemini' ? 'Gemini Vision AI' : 'Smart AI ThriftHub';
+                statusEl.textContent = `Form berhasil diisi otomatis oleh ${engineLbl} (warna terdeteksi: ${d.color || 'Netral'}). Silakan periksa kembali sebelum menyimpan.`;
+                statusEl.className = 'mt-2 rounded-lg border border-sage/30 bg-sage-tint/70 px-3 py-2 text-xs font-semibold text-sage';
+            } catch (err) {
+                statusEl.textContent = err.message || 'Terjadi kesalahan saat menganalisa foto.';
+                statusEl.className = 'mt-2 rounded-lg border border-accent/30 bg-accent-tint px-3 py-2 text-xs font-semibold text-accent';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Isi Otomatis dengan AI';
             }
         }
     </script>

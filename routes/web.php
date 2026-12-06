@@ -59,6 +59,14 @@ Route::get('/outfit/s/{token}', [OutfitShareController::class, 'show'])->name('o
 Route::get('/cari', [SearchController::class, 'index'])->name('search.index');
 Route::get('/cari/ajax', [SearchController::class, 'ajax'])->name('search.ajax');
 
+// ─── AI ASSISTANT (TAHAP 1: STYLIST & FIT ADVISOR) ───────────────────────────
+Route::post('/ai/stylist', [\App\Http\Controllers\AiAssistantController::class, 'stylist'])
+    ->middleware('throttle:20,1')
+    ->name('ai.stylist');
+Route::post('/produk/{slug}/ai-fit', [\App\Http\Controllers\AiAssistantController::class, 'fitAdvisor'])
+    ->middleware('throttle:30,1')
+    ->name('ai.fit-advisor');
+
 // ─── EDITORIAL / BLOG ─────────────────────────────────────────────────────────
 Route::get('/editorial', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('/editorial/{slug}', [ArticleController::class, 'show'])->name('articles.show');
@@ -181,6 +189,9 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         // Produk
         Route::get('/produk', [PartnerProductController::class, 'index'])->name('products.index');
         Route::get('/produk/tambah', [PartnerProductController::class, 'create'])->name('products.create');
+        Route::post('/produk/ai-analyze', [\App\Http\Controllers\AiAssistantController::class, 'analyzePhoto'])
+            ->middleware('throttle:20,1')
+            ->name('products.ai-analyze');
         Route::post('/produk', [PartnerProductController::class, 'store'])->name('products.store');
         Route::get('/produk/{product}/edit', [PartnerProductController::class, 'edit'])->name('products.edit');
         Route::put('/produk/{product}', [PartnerProductController::class, 'update'])->name('products.update');

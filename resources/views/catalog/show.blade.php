@@ -170,6 +170,40 @@
                         </span>
                     </div>
 
+                    {{-- AI FIT ADVISOR (Cek Kecocokan Ukuran untuk Pakaian) --}}
+                    @if(in_array($product->product_type, ['hoodie', 'jacket', 'tshirt', 'shirt', 'pants', 'shorts', 'other'], true))
+                        <details class="mt-4 rounded-xl border border-border bg-canvas p-3.5" id="ai-fit-advisor">
+                            <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-extrabold text-ink">
+                                <span>Cek Kecocokan Ukuran (AI Fit Advisor)</span>
+                                <span class="text-[11px] font-semibold text-accent">Cek sekarang ▾</span>
+                            </summary>
+                            <form onsubmit="runAiFitAdvisor(event)" class="mt-3 space-y-2.5 border-t border-border pt-3">
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label for="fit-height" class="mb-1 block text-[11px] font-bold text-ink-muted">Tinggi (cm)</label>
+                                        <input id="fit-height" type="number" min="120" max="220" value="170" required class="w-full rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs tabular-nums">
+                                    </div>
+                                    <div>
+                                        <label for="fit-weight" class="mb-1 block text-[11px] font-bold text-ink-muted">Berat (kg)</label>
+                                        <input id="fit-weight" type="number" min="30" max="180" value="65" required class="w-full rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs tabular-nums">
+                                    </div>
+                                    <div>
+                                        <label for="fit-pref" class="mb-1 block text-[11px] font-bold text-ink-muted">Gaya Fit</label>
+                                        <select id="fit-pref" class="w-full rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-xs">
+                                            <option value="pas">Pas Badan</option>
+                                            <option value="regular" selected>Santai</option>
+                                            <option value="oversize">Oversize</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" id="fit-submit-btn" class="btn-charcoal w-full py-2 text-xs">
+                                    Analisa Kecocokan Ukuran
+                                </button>
+                            </form>
+                            <div id="ai-fit-result" class="mt-3 hidden rounded-lg border p-3 text-xs"></div>
+                        </details>
+                    @endif
+
                     {{-- Variant Selector --}}
                     @if($activeVariants->isNotEmpty())
                         <div class="mt-5 border-t border-border pt-4">
@@ -566,6 +600,63 @@
                     btn.classList.toggle('text-amber-500', s <= val);
                     btn.classList.toggle('text-border-strong', s > val);
                 });
+            }
+
+            async function runAiFitAdvisor(e) {
+                e.preventDefault();
+                const btn = document.getElementById('fit-submit-btn');
+                const box = document.getElementById('ai-fit-result');
+                btn.disabled = true;
+                btn.textContent = 'Menganalisa ukuran...';
+                box.classList.remove('hidden');
+                box.className = 'mt-3 rounded-lg border border-border bg-surface p-3 text-xs text-ink-muted';
+                box.textContent = 'Membandingkan postur dengan ukuran baju...';
+
+                try {
+                    const res = await fetch('{{ route("ai.fit-advisor", $product->slug) }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            height_cm: parseInt(document.getElementById('fit-height').value, 10),
+                            weight_kg: parseInt(document.getElementById('fit-weight').value, 10),
+                            preference: document.getElementById('fit-pref').value,
+                        }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) {
+                        throw new Error(json.message || 'Gagal menganalisa ukuran.');
+                    }
+
+                    const d = json.data;
+                    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    const toneCls = d.tone === 'good'
+                        ? 'border-sage/40 bg-sage-tint/60 text-ink'
+                        : (d.tone === 'warning' ? 'border-accent/40 bg-accent-tint/70 text-ink' : 'border-border-strong bg-surface text-ink');
+                    const badgeCls = d.tone === 'good'
+                        ? 'bg-sage text-white'
+                        : (d.tone === 'warning' ? 'bg-accent text-white' : 'bg-charcoal text-white');
+
+                    box.className = 'mt-3 rounded-lg border p-3 text-xs space-y-1.5 ' + toneCls;
+                    box.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${badgeCls}">${esc(d.verdict)}</span>
+                            <span class="font-mono text-[11px] text-ink-muted">Badan ~${esc(d.estimated_body_chest)}cm vs Baju ${esc(d.garment_chest)}cm</span>
+                        </div>
+                        <p class="leading-relaxed">${esc(d.summary)}</p>
+                        ${d.length_note ? `<p class="text-[11px] text-ink-muted">${esc(d.length_note)}</p>` : ''}
+                        <p class="text-[10px] text-ink-muted">${esc(d.source_note)}</p>
+                    `;
+                } catch (err) {
+                    box.className = 'mt-3 rounded-lg border border-accent/30 bg-accent-tint p-3 text-xs font-semibold text-accent';
+                    box.textContent = err.message || 'Terjadi kesalahan saat menganalisa ukuran.';
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Analisa Kecocokan Ukuran';
+                }
             }
         </script>
     @endpush
