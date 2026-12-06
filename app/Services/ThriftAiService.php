@@ -9,6 +9,7 @@ use App\Models\ProductOffer;
 use App\Models\Review;
 use App\Models\UgcPhoto;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -688,7 +689,7 @@ PROMPT;
         }
     }
 
-    // ─── 4. VISUAL SEARCH: CARI PRODUK MIRIP FOTO (PEMBELI) ────────────────
+    // ─── 4. VISUAL SEARCH: CARI PRODUK MIRIP FOTO (PIXEL CV + GEMINI VISION) ─
 
     public function visualSearch(UploadedFile $image): array
     {
@@ -699,73 +700,307 @@ PROMPT;
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->get();
 
-        // Reuse our vision/local analyzer to extract visual attributes from the reference photo
-        $attrs = $this->analyzeProductPhoto($image);
-        $engine = $attrs['engine'] ?? 'smart_local';
+        // NEVER trust client filename! Analyze actual image pixels (+ Gemini Vision if configured).
+        $queryFp = $this->extractVisualFingerprintFromFile($image->getRealPath());
+        $queryColor = $this->sampleDominantColor($image->getRealPath());
+
+        $visionAttrs = null;
+        $engine = 'pixel_cv';
+        if ($this->hasGeminiKey()) {
+            $visionAttrs = $this->callGeminiVisionListing($image);
+            if ($visionAttrs !== null) {
+                $engine = 'gemini_vision';
+            }
+        }
 
         if ($catalog->isEmpty()) {
             return [
-                'engine'     => $engine,
-                'detected'   => [
-                    'product_type' => $attrs['product_type'] ?? 'hoodie',
-                    'color'        => $attrs['color'] ?? 'Netral',
-                    'style_type'   => $attrs['style_type'] ?? 'casual',
-                    'brand'        => $attrs['brand'] ?? null,
+                'engine'   => $engine,
+                'detected' => [
+                    'product_type' => $visionAttrs['product_type'] ?? 'Terdeteksi dari Pixel',
+                    'color'        => $visionAttrs['color'] ?? $queryColor,
+                    'style_type'   => $visionAttrs['style_type'] ?? 'Visual',
+                    'brand'        => $visionAttrs['brand'] ?? null,
                 ],
-                'summary'    => 'Belum ada produk aktif yang tersedia di katalog untuk dicocokkan.',
-                'products'   => [],
+                'summary'  => 'Belum ada produk aktif yang tersedia di katalog untuk dicocokkan.',
+                'products' => [],
             ];
         }
 
-        $targetType  = strtolower((string) ($attrs['product_type'] ?? ''));
-        $targetColor = strtolower((string) ($attrs['color'] ?? ''));
-        $targetStyle = strtolower((string) ($attrs['style_type'] ?? ''));
-        $targetBrand = strtolower((string) ($attrs['brand'] ?? ''));
-        $nameTokens  = array_filter(explode(' ', preg_replace('/[^a-z0-9\s]/', ' ', strtolower((string) ($attrs['name'] ?? '')))), fn($w) => strlen($w) >= 3);
+        $targetType  = strtolower((string) ($visionAttrs['product_type'] ?? ''));
+        $targetColor = strtolower((string) ($visionAttrs['color'] ?? $queryColor));
+        $targetStyle = strtolower((string) ($visionAttrs['style_type'] ?? ''));
+        $targetBrand = strtolower((string) ($visionAttrs['brand'] ?? ''));
 
-        $ranked = $catalog->map(function (Product $p) use ($targetType, $targetColor, $targetStyle, $targetBrand, $nameTokens) {
-            $score = 45;
-            if ($targetType !== '' && strtolower((string) $p->product_type) === $targetType) {
-                $score += 28;
-            }
-            $pColor = strtolower((string) $p->color);
-            if ($targetColor !== '' && $pColor !== '' && (str_contains($pColor, $targetColor) || str_contains($targetColor, $pColor))) {
-                $score += 14;
-            }
-            if ($targetStyle !== '' && strtolower((string) $p->style_type) === $targetStyle) {
-                $score += 7;
-            }
-            if ($targetBrand !== '' && $targetBrand !== 'vintage pilihan' && $targetBrand !== 'unbranded' && str_contains(strtolower((string) $p->brand), $targetBrand)) {
-                $score += 12;
-            }
-            $haystack = strtolower($p->name . ' ' . $p->description . ' ' . $p->brand);
-            foreach ($nameTokens as $tok) {
-                if (str_contains($haystack, $tok)) {
-                    $score += 3;
+        $ranked = $catalog->map(function (Product $p) use ($queryFp, $visionAttrs, $targetType, $targetColor, $targetStyle, $targetBrand) {
+            $prodFp = $this->getProductVisualFingerprint($p);
+            $pixelSim = ($queryFp && $prodFp) ? $this->compareVisualFingerprints($queryFp, $prodFp) : null;
+
+            // Semantic bonus ONLY from real Gemini Vision (never from filename!)
+            $semanticScore = null;
+            if ($visionAttrs !== null) {
+                $s = 40.0;
+                if ($targetType !== '' && strtolower((string) $p->product_type) === $targetType) {
+                    $s += 38.0;
                 }
+                $pColor = strtolower((string) $p->color);
+                if ($targetColor !== '' && $pColor !== '' && (str_contains($pColor, $targetColor) || str_contains($targetColor, $pColor))) {
+                    $s += 12.0;
+                }
+                if ($targetStyle !== '' && strtolower((string) $p->style_type) === $targetStyle) {
+                    $s += 5.0;
+                }
+                if ($targetBrand !== '' && !in_array($targetBrand, ['unbranded', 'vintage pilihan'], true) && str_contains(strtolower((string) $p->brand), $targetBrand)) {
+                    $s += 5.0;
+                }
+                $semanticScore = min(99.0, $s);
             }
-            $pct = max(52, min(97, $score));
-            return ['product' => $p, 'similarity' => $pct];
+
+            if ($pixelSim !== null && $semanticScore !== null) {
+                // Fuse real pixel similarity + Gemini Vision semantics (favor exact pixel match heavily when >= 88%)
+                $combined = $pixelSim >= 88.0
+                    ? ($pixelSim * 0.75 + $semanticScore * 0.25)
+                    : ($pixelSim * 0.45 + $semanticScore * 0.55);
+            } elseif ($pixelSim !== null) {
+                // Pure pixel computer vision + dominant color tie-breaker
+                $pColor = strtolower((string) $p->color);
+                $colorBonus = ($targetColor !== '' && $pColor !== '' && (str_contains($pColor, $targetColor) || str_contains($targetColor, $pColor))) ? 4.0 : 0.0;
+                $combined = min(99.0, $pixelSim + $colorBonus);
+            } elseif ($semanticScore !== null) {
+                $combined = $semanticScore;
+            } else {
+                // Offline fallback without GD/image fetch: compare dominant color only (never filename)
+                $pColor = strtolower((string) $p->color);
+                $combined = ($targetColor !== '' && $pColor !== '' && (str_contains($pColor, $targetColor) || str_contains($targetColor, $pColor))) ? 72.0 : 50.0;
+            }
+
+            return [
+                'product'    => $p,
+                'similarity' => (int) round(max(35, min(99, $combined))),
+                'pixel_sim'  => $pixelSim,
+            ];
         })->sortByDesc('similarity')->take(4)->values();
 
+        $topMatch = $ranked->first();
         $typeLabels = config('catalog.product_types', []);
-        $typeLabel = $typeLabels[$attrs['product_type'] ?? '']['label'] ?? ucfirst((string) ($attrs['product_type'] ?? 'Pakaian'));
+
+        // Derive detected category from Gemini Vision OR from high-confidence top pixel match (never filename!)
+        $inferredTypeKey = $visionAttrs['product_type']
+            ?? (($topMatch && ($topMatch['pixel_sim'] ?? 0) >= 68.0) ? $topMatch['product']->product_type : null);
+        $detectedTypeLabel = $inferredTypeKey
+            ? ($typeLabels[$inferredTypeKey]['label'] ?? ucfirst((string) $inferredTypeKey))
+            : 'Analisa Visual Pixel';
+        $detectedColor = $visionAttrs['color'] ?? $queryColor;
+        $detectedStyle = !empty($visionAttrs['style_type'])
+            ? ucfirst((string) $visionAttrs['style_type'])
+            : ($topMatch && ($topMatch['pixel_sim'] ?? 0) >= 68.0 ? 'Cocok Visual' : 'Warna & Struktur');
+
+        $modeHint = $engine === 'gemini_vision'
+            ? "Analisa Gemini Vision & kemiripan pixel mendeteksi {$detectedTypeLabel} bernuansa {$detectedColor}."
+            : "Analisa kemiripan pixel & warna (tanpa membaca nama file) mencocokkan foto kamu dengan {$ranked->count()} produk paling mirip — teratas: {$detectedTypeLabel} ({$detectedColor}).";
 
         return [
             'engine'   => $engine,
             'detected' => [
-                'product_type' => $typeLabel,
-                'color'        => $attrs['color'] ?? 'Netral',
-                'style_type'   => ucfirst((string) ($attrs['style_type'] ?? 'Casual')),
-                'brand'        => $attrs['brand'] ?? null,
+                'product_type' => $detectedTypeLabel,
+                'color'        => $detectedColor,
+                'style_type'   => $detectedStyle,
+                'brand'        => $visionAttrs['brand'] ?? null,
             ],
-            'summary'  => "Foto referensi terdeteksi sebagai {$typeLabel} bernuansa warna {$attrs['color']} (gaya " . ucfirst((string) ($attrs['style_type'] ?? 'casual')) . "). Berikut {$ranked->count()} produk paling mirip yang tersedia di ThriftHub:",
+            'summary'  => $modeHint,
             'products' => $ranked->map(function ($row) {
                 $card = $this->formatProductCard($row['product']);
                 $card['similarity'] = $row['similarity'];
                 return $card;
             })->all(),
         ];
+    }
+
+    /**
+     * Extract a real pixel-based visual fingerprint (ignoring filename completely):
+     * - 64-bit structural perceptual dHash (9x8 grayscale gradient)
+     * - 64-cell (8x8) spatial RGB vector (192 floats)
+     * - 64-bin (4x4x4) normalized RGB color histogram
+     */
+    private function extractVisualFingerprintFromFile(string $path): ?array
+    {
+        if (!extension_loaded('gd') || !file_exists($path)) {
+            return null;
+        }
+
+        $bytes = @file_get_contents($path);
+        if (!$bytes) {
+            return null;
+        }
+
+        return $this->extractVisualFingerprintFromBytes($bytes);
+    }
+
+    private function extractVisualFingerprintFromBytes(string $bytes): ?array
+    {
+        if (!extension_loaded('gd')) {
+            return null;
+        }
+
+        $src = @imagecreatefromstring($bytes);
+        if (!$src) {
+            return null;
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        if ($w <= 0 || $h <= 0) {
+            imagedestroy($src);
+            return null;
+        }
+
+        // 1. 9x8 grayscale for 64-bit perceptual dHash
+        $tiny9x8 = imagecreatetruecolor(9, 8);
+        imagecopyresampled($tiny9x8, $src, 0, 0, 0, 0, 9, 8, $w, $h);
+        $dhashBits = [];
+        for ($y = 0; $y < 8; $y++) {
+            for ($x = 0; $x < 8; $x++) {
+                $rgbL = imagecolorat($tiny9x8, $x, $y);
+                $rgbR = imagecolorat($tiny9x8, $x + 1, $y);
+                $lumL = (($rgbL >> 16) & 0xFF) * 0.299 + (($rgbL >> 8) & 0xFF) * 0.587 + ($rgbL & 0xFF) * 0.114;
+                $lumR = (($rgbR >> 16) & 0xFF) * 0.299 + (($rgbR >> 8) & 0xFF) * 0.587 + ($rgbR & 0xFF) * 0.114;
+                $dhashBits[] = $lumL > $lumR ? 1 : 0;
+            }
+        }
+        imagedestroy($tiny9x8);
+
+        // 2. 8x8 spatial RGB fingerprint (192 values)
+        $grid8 = imagecreatetruecolor(8, 8);
+        imagecopyresampled($grid8, $src, 0, 0, 0, 0, 8, 8, $w, $h);
+        $spatial = [];
+        for ($y = 0; $y < 8; $y++) {
+            for ($x = 0; $x < 8; $x++) {
+                $rgb = imagecolorat($grid8, $x, $y);
+                $spatial[] = round((($rgb >> 16) & 0xFF) / 255.0, 4);
+                $spatial[] = round((($rgb >> 8) & 0xFF) / 255.0, 4);
+                $spatial[] = round(($rgb & 0xFF) / 255.0, 4);
+            }
+        }
+        imagedestroy($grid8);
+
+        // 3. 32x32 -> 4x4x4 (64-bin) normalized color histogram
+        $histImg = imagecreatetruecolor(32, 32);
+        imagecopyresampled($histImg, $src, 0, 0, 0, 0, 32, 32, $w, $h);
+        $bins = array_fill(0, 64, 0.0);
+        for ($y = 0; $y < 32; $y++) {
+            for ($x = 0; $x < 32; $x++) {
+                $rgb = imagecolorat($histImg, $x, $y);
+                $rBin = (($rgb >> 16) & 0xFF) >> 6; // 0..3
+                $gBin = (($rgb >> 8) & 0xFF) >> 6;  // 0..3
+                $bBin = ($rgb & 0xFF) >> 6;         // 0..3
+                $bins[($rBin << 4) | ($gBin << 2) | $bBin] += 1.0;
+            }
+        }
+        imagedestroy($histImg);
+        imagedestroy($src);
+
+        $totalPx = 32.0 * 32.0;
+        foreach ($bins as $i => $v) {
+            $bins[$i] = round($v / $totalPx, 5);
+        }
+
+        return [
+            'dhash'   => $dhashBits,
+            'spatial' => $spatial,
+            'hist'    => $bins,
+        ];
+    }
+
+    private function getProductVisualFingerprint(Product $product): ?array
+    {
+        // Prefer local uploaded image_path if available
+        if ($product->image_path) {
+            $localStoragePath = storage_path('app/public/' . ltrim($product->image_path, '/'));
+            if (file_exists($localStoragePath)) {
+                $cacheKey = 'visual_fp_v1_local_' . md5($localStoragePath . '|' . filemtime($localStoragePath));
+                return Cache::remember($cacheKey, 86400, fn() => $this->extractVisualFingerprintFromFile($localStoragePath));
+            }
+            $localPublicPath = public_path(ltrim($product->image_path, '/'));
+            if (file_exists($localPublicPath)) {
+                $cacheKey = 'visual_fp_v1_pub_' . md5($localPublicPath . '|' . filemtime($localPublicPath));
+                return Cache::remember($cacheKey, 86400, fn() => $this->extractVisualFingerprintFromFile($localPublicPath));
+            }
+        }
+
+        $raw = (string) ($product->image ?? '');
+        if ($raw === '') {
+            return null;
+        }
+
+        // Local relative path inside public/
+        if (!str_starts_with($raw, 'http')) {
+            $candidate = public_path(ltrim($raw, '/'));
+            if (file_exists($candidate)) {
+                $cacheKey = 'visual_fp_v1_raw_' . md5($candidate . '|' . filemtime($candidate));
+                return Cache::remember($cacheKey, 86400, fn() => $this->extractVisualFingerprintFromFile($candidate));
+            }
+            return null;
+        }
+
+        // External image URL — skip real network requests during automated unit tests
+        if (app()->runningUnitTests()) {
+            return null;
+        }
+
+        $cacheKey = 'visual_fp_v1_url_' . md5($raw);
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        try {
+            $resp = Http::timeout(4)->get($raw);
+            if ($resp->successful() && strlen($resp->body()) > 100) {
+                $fp = $this->extractVisualFingerprintFromBytes($resp->body());
+                if ($fp !== null) {
+                    Cache::put($cacheKey, $fp, 86400);
+                    return $fp;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently ignore unreachable external images
+        }
+
+        return null;
+    }
+
+    /**
+     * Compare two visual fingerprints -> 0..100 similarity score.
+     */
+    private function compareVisualFingerprints(array $a, array $b): float
+    {
+        // 1. Perceptual dHash Hamming similarity (0..1)
+        $sameBits = 0;
+        for ($i = 0; $i < 64; $i++) {
+            if (($a['dhash'][$i] ?? 0) === ($b['dhash'][$i] ?? 0)) {
+                $sameBits++;
+            }
+        }
+        $dhashSim = $sameBits / 64.0;
+
+        // 2. Spatial RGB normalized L1 similarity (0..1, sensitive to exact layout & color regions)
+        $diffSum = 0.0;
+        $n = min(count($a['spatial']), count($b['spatial']));
+        for ($i = 0; $i < $n; $i++) {
+            $diffSum += abs($a['spatial'][$i] - $b['spatial'][$i]);
+        }
+        $spatialSim = $n > 0 ? max(0.0, 1.0 - ($diffSum / $n)) : 0.0;
+
+        // 3. Color histogram intersection (0..1, invariant to minor crop/rotation)
+        $histSim = 0.0;
+        for ($i = 0; $i < 64; $i++) {
+            $histSim += min($a['hist'][$i] ?? 0.0, $b['hist'][$i] ?? 0.0);
+        }
+
+        // Weighted fusion: structure + spatial layout + color distribution
+        $score = ($dhashSim * 0.35) + ($spatialSim * 0.40) + ($histSim * 0.25);
+
+        return round(max(0.0, min(99.0, $score * 100.0)), 1);
     }
 
     // ─── 5. AI RINGKASAN ULASAN TOKO MITRA ─────────────────────────────────

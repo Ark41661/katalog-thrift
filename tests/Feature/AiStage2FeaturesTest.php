@@ -4,38 +4,113 @@ namespace Tests\Feature;
 
 use App\Models\OrderDispute;
 use App\Models\Partner;
+use App\Models\Product;
 use App\Models\ProductOffer;
 use App\Models\UgcPhoto;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AiStage2FeaturesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_visual_search_finds_similar_products_from_uploaded_photo(): void
+    private function makeColoredPng(string $path, array $bgRgb, array $shapeRgb): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $im = imagecreatetruecolor(120, 120);
+        $bg = imagecolorallocate($im, $bgRgb[0], $bgRgb[1], $bgRgb[2]);
+        $fg = imagecolorallocate($im, $shapeRgb[0], $shapeRgb[1], $shapeRgb[2]);
+        imagefilledrectangle($im, 0, 0, 119, 119, $bg);
+        imagefilledrectangle($im, 20, 45, 100, 95, $fg);
+        imagepng($im, $path);
+        imagedestroy($im);
+    }
+
+    public function test_visual_search_matches_real_pixels_and_cannot_be_fooled_by_filename(): void
+    {
         config()->set('services.gemini.api_key', '');
+        Storage::fake('public');
+
+        $partnerUser = User::factory()->create(['role' => 'partner']);
+        $partner = Partner::create([
+            'user_id'    => $partnerUser->id,
+            'store_name' => 'Visual Test Store',
+            'store_slug' => 'visual-test-' . uniqid(),
+            'status'     => 'approved',
+        ]);
+
+        // Create two visually distinct local images: a bright white/red shoe & a dark navy hoodie
+        $shoeRel = 'products/test-shoe-' . uniqid() . '.png';
+        $hoodieRel = 'products/test-hoodie-' . uniqid() . '.png';
+        @mkdir(dirname(storage_path('app/public/' . $shoeRel)), 0777, true);
+        $this->makeColoredPng(storage_path('app/public/' . $shoeRel), [245, 245, 245], [210, 40, 40]);
+        $this->makeColoredPng(storage_path('app/public/' . $hoodieRel), [20, 28, 52], [35, 45, 80]);
+
+        $shoe = Product::create([
+            'partner_id'   => $partner->id,
+            'slug'         => 'sepatu-af1-putih-test',
+            'name'         => 'Sepatu Nike Air Force 1 Putih',
+            'brand'        => 'Nike',
+            'product_type' => 'shoes',
+            'color'        => 'Putih',
+            'price'        => 550000,
+            'size'         => '42',
+            'condition'    => '9/10',
+            'description'  => 'Sepatu putih bersih.',
+            'image'        => '/storage/' . $shoeRel,
+            'image_path'   => $shoeRel,
+            'is_active'    => true,
+            'is_sold'      => false,
+            'stock'        => 1,
+        ]);
+
+        Product::create([
+            'partner_id'   => $partner->id,
+            'slug'         => 'hoodie-navy-test',
+            'name'         => 'Hoodie Dickies Biru Dongker',
+            'brand'        => 'Dickies',
+            'product_type' => 'hoodie',
+            'color'        => 'Biru Dongker',
+            'price'        => 235000,
+            'size'         => 'L',
+            'condition'    => '9/10',
+            'description'  => 'Hoodie navy tebal.',
+            'image'        => '/storage/' . $hoodieRel,
+            'image_path'   => $hoodieRel,
+            'is_active'    => true,
+            'is_sold'      => false,
+            'stock'        => 1,
+        ]);
+
+        // Spoof test: upload the SHOE pixels but rename the file to "hoodie-tipuan.png"!
+        $spoofedUpload = new UploadedFile(
+            storage_path('app/public/' . $shoeRel),
+            'hoodie-tipuan.png',
+            'image/png',
+            null,
+            true
+        );
 
         $this->get(route('catalog.index'))
             ->assertOk()
             ->assertSee('Visual Search (Cari dari Foto)');
 
         $res = $this->postJson(route('ai.visual-search'), [
-            'image' => UploadedFile::fake()->image('nike-hoodie-streetwear.jpg', 300, 300),
+            'image' => $spoofedUpload,
         ]);
 
-        $res->assertOk()
-            ->assertJsonPath('ok', true);
+        @unlink(storage_path('app/public/' . $shoeRel));
+        @unlink(storage_path('app/public/' . $hoodieRel));
 
-        $products = $res->json('data.products');
-        $this->assertNotEmpty($products);
-        $this->assertArrayHasKey('similarity', $products[0]);
-        $this->assertGreaterThanOrEqual(50, $products[0]['similarity']);
+        $res->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('data.detected.product_type', 'Sepatu')
+            ->assertJsonPath('data.products.0.id', $shoe->id);
+
+        $this->assertGreaterThanOrEqual(90, $res->json('data.products.0.similarity'));
     }
 
     public function test_partner_review_summary_and_offer_price_advice_with_idor_protection(): void
