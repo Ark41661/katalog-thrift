@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Partner;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payout;
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
 class PartnerDashboardController extends Controller
 {
+    private const PAID_STATUSES = ['paid', 'processed', 'shipped', 'delivered', 'completed'];
+
     public function index(): View
     {
         $partner  = auth('partner')->user()->partner;
@@ -20,28 +24,36 @@ class PartnerDashboardController extends Controller
             ->whereIn('status', ['pending', 'paid', 'processed', 'shipped'])
             ->count();
 
+        $paidOrderFilter = function (Builder $q): void {
+            $q->whereNotIn('status', ['cancelled', 'refunded'])
+                ->where(function (Builder $inner) {
+                    $inner->whereNotNull('paid_at')
+                        ->orWhereIn('status', self::PAID_STATUSES);
+                });
+        };
+
         $totalOrders = Order::whereHas('items.product', fn($q) => $q->where('partner_id', $partnerId))
-            ->where('status', '!=', 'pending')
+            ->where($paidOrderFilter)
             ->count();
 
-        $grossSales = OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
-            ->whereHas('order', fn($q) => $q->where('status', '!=', 'pending'))
+        $grossSales = (float) OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
+            ->whereHas('order', $paidOrderFilter)
             ->sum('subtotal');
 
-        $netEarnings = OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
-            ->whereHas('order', fn($q) => $q->where('status', '!=', 'pending'))
+        $netEarnings = (float) OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
+            ->whereHas('order', $paidOrderFilter)
             ->sum('partner_earnings');
 
         $totalViews = $products->sum('total_views');
         $totalWaClicks = $products->sum('total_wa_clicks');
 
-        $weeklySales = OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
-            ->whereHas('order', fn($q) => $q->where('status', '!=', 'pending'))
+        $weeklySales = (float) OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
+            ->whereHas('order', $paidOrderFilter)
             ->whereBetween('created_at', [now()->subDays(7)->startOfDay(), now()->endOfDay()])
             ->sum('subtotal');
 
         $chartData = OrderItem::whereHas('product', fn($q) => $q->where('partner_id', $partnerId))
-            ->whereHas('order', fn($q) => $q->where('status', '!=', 'pending'))
+            ->whereHas('order', $paidOrderFilter)
             ->whereBetween('created_at', [now()->subDays(30)->startOfDay(), now()->endOfDay()])
             ->selectRaw('DATE(created_at) as date, SUM(subtotal) as sales, SUM(partner_earnings) as earnings')
             ->groupBy('date')
@@ -54,7 +66,11 @@ class PartnerDashboardController extends Controller
             ->take(5)
             ->get();
 
-        $availableBalance = $partner->total_earnings - $partner->pending_payout;
+        // Consistent with PartnerPayoutController::availableBalance()
+        $reservedPayouts = (float) Payout::where('partner_id', $partnerId)
+            ->whereIn('status', ['pending', 'approved', 'paid', 'completed'])
+            ->sum('amount');
+        $availableBalance = max(0, round($grossSales - $reservedPayouts, 2));
 
         $lowStockCount = $products->where('is_sold', false)->where('stock', '>', 0)->where('stock', '<=', 3)->count();
 

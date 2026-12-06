@@ -2,8 +2,8 @@
     <form method="POST" action="{{ route('admin.login.submit') }}" class="space-y-4">
         @csrf
         <div>
-            <label for="username" class="label-editorial">Username</label>
-            <input id="username" name="username" type="text" value="{{ old('username') }}" required autofocus autocomplete="username" class="input-editorial">
+            <label for="username" class="label-editorial">Username atau Email Admin</label>
+            <input id="username" name="username" type="text" value="{{ old('username') }}" placeholder="admin@thrifthub.id" required autofocus autocomplete="username" class="input-editorial">
         </div>
 
         <div>

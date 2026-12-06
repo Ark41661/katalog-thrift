@@ -134,7 +134,7 @@ class PartnerPayoutController extends Controller
     {
         $eligibleSales = (float) OrderItem::whereHas('product', fn(Builder $query) => $query->where('partner_id', $partnerId))
             ->whereHas('order', function (Builder $query) {
-                $query->where('status', '!=', 'cancelled')
+                $query->whereNotIn('status', ['cancelled', 'refunded'])
                     ->where(function (Builder $inner) {
                         $inner->whereNotNull('paid_at')
                             ->orWhereIn('status', ['paid', 'processed', 'shipped', 'delivered', 'completed']);

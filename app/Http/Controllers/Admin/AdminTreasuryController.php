@@ -64,10 +64,12 @@ class AdminTreasuryController extends Controller
 
     public static function completedOrdersQuery(): Builder
     {
-        return Order::query()->where(function (Builder $query) {
-            $query->whereNotNull('paid_at')
-                ->orWhereIn('status', ['paid', 'processed', 'shipped', 'delivered', 'completed']);
-        });
+        return Order::query()
+            ->whereNotIn('status', ['cancelled', 'refunded'])
+            ->where(function (Builder $query) {
+                $query->whereNotNull('paid_at')
+                    ->orWhereIn('status', ['paid', 'processed', 'shipped', 'delivered', 'completed']);
+            });
     }
 
     public static function partnerSummaries(): Collection
@@ -75,6 +77,7 @@ class AdminTreasuryController extends Controller
         $grossSales = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->whereNotIn('orders.status', ['cancelled', 'refunded'])
             ->where(function ($query) {
                 $query->whereNotNull('orders.paid_at')
                     ->orWhereIn('orders.status', ['paid', 'processed', 'shipped', 'delivered', 'completed']);

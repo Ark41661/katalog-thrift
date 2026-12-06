@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
                 'total_wa_clicks'   => 112,
                 'follower_count'    => 24,
                 'pending_payout'    => 0,
-                'total_earnings'    => 1385000,
+                'total_earnings'    => 750500,
             ],
             [
                 'name'            => 'Dimas Pratama',
@@ -87,7 +87,7 @@ class DatabaseSeeder extends Seeder
                 'total_wa_clicks'   => 195,
                 'follower_count'    => 41,
                 'pending_payout'    => 350000,
-                'total_earnings'    => 2640000,
+                'total_earnings'    => 802750,
             ],
             [
                 'name'            => 'Sari Kusuma',
@@ -111,7 +111,7 @@ class DatabaseSeeder extends Seeder
                 'total_wa_clicks'   => 78,
                 'follower_count'    => 18,
                 'pending_payout'    => 0,
-                'total_earnings'    => 890000,
+                'total_earnings'    => 408500,
             ],
             [
                 'name'            => 'Fajar Nugroho',

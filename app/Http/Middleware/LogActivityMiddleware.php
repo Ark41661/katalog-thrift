@@ -96,7 +96,7 @@ class LogActivityMiddleware
     private function resolveActor(Request $request): array
     {
         if ($request->hasSession() && $request->session()->get('is_admin_authenticated')) {
-            $adminName = (string) config('admin.username', 'admin');
+            $adminName = (string) ($request->session()->get('admin_display_name') ?: config('admin.username', 'admin'));
             return [$adminName, 'admin'];
         }
 

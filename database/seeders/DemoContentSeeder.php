@@ -48,6 +48,7 @@ class DemoContentSeeder extends Seeder
         $pDickies  = Product::where('slug', 'hoodie-dickies-biru-dongker')->first();
         $pCarhartt = Product::where('slug', 'hoodie-carhartt-hitam-klasik')->first();
         $pNikeJkt  = Product::where('slug', 'jaket-nike-windrunner-merah')->first();
+        $pAdidas   = Product::where('slug', 'hoodie-adidas-biru-trefoil')->first();
         $pLevis    = Product::where('slug', 'jaket-denim-levis-biru-pudar')->first();
         $pStussy   = Product::where('slug', 'hoodie-stussy-abu-abu')->first();
         $pAf1      = Product::where('slug', 'sepatu-nike-air-force-1-putih')->first();
@@ -404,6 +405,106 @@ class DemoContentSeeder extends Seeder
                 'voucher_code'       => null,
                 'discount_amount'    => 0,
             ],
+            [
+                'order_number'       => 'INV/20261125/TH005',
+                'user'               => $nadia,
+                'product'            => $pLevis,
+                'status'             => 'completed',
+                'recipient'          => 'Nadia Putri',
+                'phone'              => '085712349876',
+                'address'            => 'Jl. Buah Batu No. 115, Kel. Cijagra',
+                'city'               => 'Kota Bandung',
+                'province'           => 'Jawa Barat',
+                'postal_code'        => '40265',
+                'notes'              => 'Pengiriman dalam kota Bandung.',
+                'shipping_method'    => 'ekspedisi',
+                'shipping_cost'      => 10000,
+                'expedition_courier' => 'JNE',
+                'expedition_service' => 'REG',
+                'expedition_etd'     => '1-2 hari',
+                'payment_method'     => 'transfer',
+                'tracking_number'    => 'JNE0821009911',
+                'paid_at'            => now()->subDays(11),
+                'shipped_at'         => now()->subDays(10),
+                'delivered_at'       => now()->subDays(9),
+                'voucher_code'       => null,
+                'discount_amount'    => 0,
+            ],
+            [
+                'order_number'       => 'INV/20261127/TH006',
+                'user'               => $reza,
+                'product'            => $pAdidas,
+                'status'             => 'completed',
+                'recipient'          => 'Reza Mahendra',
+                'phone'              => '081344556677',
+                'address'            => 'Jl. Dharmawangsa Dalam No. 27, Gubeng',
+                'city'               => 'Kota Surabaya',
+                'province'           => 'Jawa Timur',
+                'postal_code'        => '60286',
+                'notes'              => null,
+                'shipping_method'    => 'ekspedisi',
+                'shipping_cost'      => 24000,
+                'expedition_courier' => 'SiCepat',
+                'expedition_service' => 'REG',
+                'expedition_etd'     => '2-3 hari',
+                'payment_method'     => 'transfer',
+                'tracking_number'    => 'SICEPAT77120045',
+                'paid_at'            => now()->subDays(9),
+                'shipped_at'         => now()->subDays(8),
+                'delivered_at'       => now()->subDays(6),
+                'voucher_code'       => null,
+                'discount_amount'    => 0,
+            ],
+            [
+                'order_number'       => 'INV/20261129/TH007',
+                'user'               => $andi,
+                'product'            => $pAf1,
+                'status'             => 'completed',
+                'recipient'          => 'Andi Wijaya',
+                'phone'              => '081298765432',
+                'address'            => 'Jl. Kemang Timur Gg. Mawar No. 12B',
+                'city'               => 'Kota Jakarta Selatan',
+                'province'           => 'DKI Jakarta',
+                'postal_code'        => '12730',
+                'notes'              => 'Kirim sore ya bang.',
+                'shipping_method'    => 'cod',
+                'shipping_cost'      => 12000,
+                'expedition_courier' => null,
+                'expedition_service' => null,
+                'expedition_etd'     => 'Hari ini',
+                'payment_method'     => 'cod',
+                'tracking_number'    => null,
+                'paid_at'            => now()->subDays(7),
+                'shipped_at'         => now()->subDays(7),
+                'delivered_at'       => now()->subDays(7),
+                'voucher_code'       => null,
+                'discount_amount'    => 0,
+            ],
+            [
+                'order_number'       => 'INV/20261202/TH008',
+                'user'               => $dewi,
+                'product'            => $pBlazer,
+                'status'             => 'completed',
+                'recipient'          => 'Dewi Lestari',
+                'phone'              => '082199887766',
+                'address'            => 'Jl. Kaliurang KM 7,5 Gg. Cempaka No. 9',
+                'city'               => 'Kabupaten Sleman',
+                'province'           => 'DI Yogyakarta',
+                'postal_code'        => '55281',
+                'notes'              => null,
+                'shipping_method'    => 'ekspedisi',
+                'shipping_cost'      => 12000,
+                'expedition_courier' => 'JNE',
+                'expedition_service' => 'REG',
+                'expedition_etd'     => '1-2 hari',
+                'payment_method'     => 'transfer',
+                'tracking_number'    => 'JNE0829901122',
+                'paid_at'            => now()->subDays(4),
+                'shipped_at'         => now()->subDays(3),
+                'delivered_at'       => now()->subDays(2),
+                'voucher_code'       => null,
+                'discount_amount'    => 0,
+            ],
         ];
 
         $seededOrders = [];
@@ -412,7 +513,7 @@ class DemoContentSeeder extends Seeder
             $prod = $o['product'];
             $subtotal = (int) $prod->price;
             $total = max(0, $subtotal + $o['shipping_cost'] - $o['discount_amount']);
-            $commission = (int) round($subtotal * 0.10);
+            $commission = (int) round($subtotal * 0.05);
             $partnerEarn = $subtotal - $commission;
 
             $order = Order::firstOrCreate(
@@ -525,19 +626,19 @@ class DemoContentSeeder extends Seeder
             );
         }
 
-        // 9. PENCAIRAN DANA MITRA (1 Selesai Dibayar + 1 Menunggu Persetujuan Admin)
+        // 9. PENCAIRAN DANA MITRA (1 Selesai Dibayar + 1 Menunggu Persetujuan Admin, komisi konsisten 5%)
         Payout::firstOrCreate(
             ['payout_number' => 'PAY/20261128/001'],
             [
                 'partner_id'   => $bandung->id,
-                'amount'       => 600000,
-                'admin_fee'    => 2500,
-                'net_amount'   => 597500,
+                'amount'       => 400000,
+                'admin_fee'    => 20000,
+                'net_amount'   => 380000,
                 'status'       => 'paid',
                 'bank_name'    => $bandung->bank_name,
                 'bank_account' => $bandung->bank_account,
                 'bank_holder'  => $bandung->bank_holder,
-                'notes'        => 'Pencairan hasil penjualan bulan November.',
+                'notes'        => 'Pencairan hasil penjualan akhir November.',
                 'admin_notes'  => 'Sudah ditransfer ke BCA a.n. Rina Wulandari.',
                 'requested_at' => now()->subDays(8),
                 'approved_at'  => now()->subDays(7),
@@ -550,8 +651,8 @@ class DemoContentSeeder extends Seeder
             [
                 'partner_id'   => $jakarta->id,
                 'amount'       => 350000,
-                'admin_fee'    => 2500,
-                'net_amount'   => 347500,
+                'admin_fee'    => 17500,
+                'net_amount'   => 332500,
                 'status'       => 'pending',
                 'bank_name'    => $jakarta->bank_name,
                 'bank_account' => $jakarta->bank_account,
