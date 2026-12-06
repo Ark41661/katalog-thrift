@@ -39,14 +39,14 @@ return [
         'tokopedia' => env('SOCIAL_TOKOPEDIA', 'https://www.tokopedia.com/'),
         'shopee' => env('SOCIAL_SHOPEE', 'https://shopee.co.id/'),
     ],
-    'cover_image' => env('CATALOG_COVER_IMAGE', 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80'),
+    'cover_image' => env('CATALOG_COVER_IMAGE', '/images/thrifthub-hero.jpg'),
     'use_fulltext_search' => (bool) env('CATALOG_USE_FULLTEXT_SEARCH', false),
 
     'landing_hero' => [
         'title' => env('LANDING_HERO_TITLE', env('CATALOG_TITLE', 'ThriftHub')),
-        'subtitle' => env('LANDING_HERO_SUBTITLE', env('BRAND_TAGLINE', env('STORE_TAGLINE', 'Hoodie thrift pilihan dengan kondisi terbaik.'))),
-        'cta_text' => env('LANDING_HERO_CTA_TEXT', 'Lihat Katalog'),
-        'image' => env('LANDING_HERO_IMAGE', env('CATALOG_COVER_IMAGE', 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80')),
+        'subtitle' => env('LANDING_HERO_SUBTITLE', env('BRAND_TAGLINE', env('STORE_TAGLINE', 'Belanja thrift pilihan yang sudah dicek, bersih, dan siap langsung dipakai.'))),
+        'cta_text' => env('LANDING_HERO_CTA_TEXT', 'Jelajahi Katalog'),
+        'image' => env('LANDING_HERO_IMAGE', '/images/thrifthub-hero.jpg'),
     ],
 
     // Brand storytelling — Slow Fashion & nilai brand

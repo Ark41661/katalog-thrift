@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporkan Kendala — {{ $storeName }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/thrifthub-mark.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,7 +15,7 @@
     <header class="border-b border-border bg-surface">
         <div class="container-editorial flex h-14 items-center justify-between gap-3">
             <a href="{{ route('landing') }}" class="flex items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-ink uppercase">
-                <span class="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+                <img src="{{ asset('images/thrifthub-mark.svg') }}" alt="{{ $storeName }} Logo" width="24" height="24" class="h-6 w-6 rounded-md border border-border object-cover">
                 <span>{{ $storeName }}</span>
             </a>
             <a href="{{ route('landing') }}" class="text-xs font-semibold text-ink-muted hover:text-ink">

@@ -15,7 +15,7 @@ class LandingController extends Controller
             ->where('is_active', true)->where('is_sold', false)
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->where('is_new_arrival', true)
-            ->latest()->take(6)->get();
+            ->latest()->take(4)->get();
 
         $latestArticles = Article::where('is_published', true)
             ->latest('published_at')->take(3)->get();
@@ -26,12 +26,22 @@ class LandingController extends Controller
         $totalPartners  = Partner::where('status', 'approved')->count();
         $totalProducts  = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))->where('is_active', true)->count();
 
+        $rawHero = (string) config('catalog.landing_hero.image', '/images/thrifthub-hero.jpg');
+        $heroImage = str_starts_with($rawHero, 'http')
+            ? $rawHero
+            : asset(ltrim($rawHero, '/'));
+
+        $rawCover = (string) config('catalog.cover_image', '/images/thrifthub-hero.jpg');
+        $coverImage = str_starts_with($rawCover, 'http')
+            ? $rawCover
+            : asset(ltrim($rawCover, '/'));
+
         return view('public.landing', [
             'storeName'        => config('catalog.store_name'),
             'storeTagline'     => config('catalog.store_tagline'),
             'socialLinks'      => config('catalog.social_links'),
             'whatsappNumber'   => config('catalog.whatsapp_number'),
-            'coverImage'       => config('catalog.cover_image'),
+            'coverImage'       => $coverImage,
             'featuredProducts' => $featuredProducts,
             'latestArticles'   => $latestArticles,
             'featuredUgc'      => $featuredUgc,
@@ -40,7 +50,7 @@ class LandingController extends Controller
             'heroTitle'        => config('catalog.landing_hero.title'),
             'heroSubtitle'     => config('catalog.landing_hero.subtitle'),
             'heroCtaText'      => config('catalog.landing_hero.cta_text'),
-            'heroImage'        => config('catalog.landing_hero.image'),
+            'heroImage'        => $heroImage,
             'activeNav'        => 'home',
         ]);
     }

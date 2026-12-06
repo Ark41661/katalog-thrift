@@ -43,6 +43,7 @@
     @endif
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#1C1917">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/thrifthub-mark.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,8 +70,9 @@
                     Menu
                 </button>
 
-                <a href="{{ route('landing') }}" class="text-base font-extrabold tracking-[0.16em] text-ink uppercase sm:text-lg">
-                    {{ $brandName }}
+                <a href="{{ route('landing') }}" class="flex items-center gap-2.5 text-base font-extrabold tracking-[0.16em] text-ink uppercase sm:text-lg">
+                    <img src="{{ asset('images/thrifthub-mark.svg') }}" alt="{{ $brandName }} Logo" width="32" height="32" class="h-8 w-8 rounded-lg border border-border object-cover">
+                    <span>{{ $brandName }}</span>
                 </a>
             </div>
 
@@ -165,7 +167,7 @@
         <div data-drawer-panel class="fixed inset-y-0 left-0 flex w-80 max-w-[85vw] -translate-x-full flex-col bg-surface shadow-2xl transition-transform duration-200">
             <div class="flex h-16 items-center justify-between border-b border-border px-4">
                 <a href="{{ route('landing') }}" class="flex items-center gap-2 text-base font-extrabold tracking-[0.14em] text-ink uppercase">
-                    <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true"></span>
+                    <img src="{{ asset('images/thrifthub-mark.svg') }}" alt="{{ $brandName }} Logo" width="28" height="28" class="h-7 w-7 rounded-md border border-border object-cover">
                     <span>{{ $brandName }}</span>
                 </a>
                 <button type="button" data-drawer-close aria-label="Tutup menu" class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink">
@@ -260,8 +262,8 @@
         <div class="container-editorial py-12">
             <div class="grid gap-8 md:grid-cols-4">
                 <div class="md:col-span-2">
-                    <a href="{{ route('landing') }}" class="inline-flex items-center gap-2 text-lg font-extrabold tracking-[0.16em] text-white uppercase">
-                        <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true"></span>
+                    <a href="{{ route('landing') }}" class="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-[0.16em] text-white uppercase">
+                        <img src="{{ asset('images/thrifthub-mark.svg') }}" alt="{{ $brandName }} Logo" width="32" height="32" class="h-8 w-8 rounded-lg object-cover">
                         <span>{{ $brandName }}</span>
                     </a>
                     <p class="mt-3 max-w-md text-sm leading-relaxed text-[#D6D3D1]">

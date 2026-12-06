@@ -94,6 +94,7 @@
     <title>{{ $title }} — {{ $displayBrand }}</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#1C1917">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/thrifthub-mark.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
