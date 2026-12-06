@@ -14,7 +14,9 @@ class PartnerSidebarTest extends TestCase
     public function test_all_partner_sidebar_routes_render_successfully(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $partnerUser = User::where('email', 'vintagevault@thrift.id')->firstOrFail();
+        $partnerUser = User::where('role', 'partner')
+            ->whereHas('partner', fn ($q) => $q->where('status', 'approved'))
+            ->firstOrFail();
 
         $routes = [
             'partner.dashboard',
