@@ -122,12 +122,18 @@ class ShippingService
     }
 
     /**
-     * Hybrid Expedition Options:
+     * Hybrid Expedition Options (origin-aware!):
      * 1) Try live RajaOngkir V2 (Komerce) if explicitly enabled & configured.
-     * 2) Fallback (default — 100% reliable, instant, zero cost) to deterministic Indonesian regional rate table × kg.
+     * 2) Fallback (default — 100% reliable, instant, zero cost) to deterministic Indonesian regional rate table × kg,
+     *    adjusted when partner ships from the same city or same province as the buyer!
      */
-    public static function getExpeditionOptions(string $city, ?string $province = null, int $weightGrams = 500): array
-    {
+    public static function getExpeditionOptions(
+        string $city,
+        ?string $province = null,
+        int $weightGrams = 500,
+        ?string $originCity = null,
+        ?string $originProvince = null
+    ): array {
         $weightGrams = max(500, $weightGrams);
         $billableKg = max(1, (int) ceil($weightGrams / 1000));
 
@@ -143,7 +149,7 @@ class ShippingService
         }
 
         $zone = self::getZone($city, $province);
-        $tier = $zone['tier'];
+        $tier = self::resolveOriginAwareTier($city, $province, $zone['tier'], $originCity, $originProvince);
 
         // Per-kg realistic baseline rates from Jakarta Pusat (IDR)
         $ratesByTier = [
@@ -210,6 +216,59 @@ class ShippingService
     }
 
     /**
+     * Adjust pricing tier when partner has a custom origin city/province.
+     * Same city -> 'pusat' (Rp9.000/kg), same province -> 'jabodetabek' (Rp10.000/kg), etc.
+     */
+    private static function resolveOriginAwareTier(
+        string $destCity,
+        ?string $destProvince,
+        string $defaultDestTier,
+        ?string $originCity,
+        ?string $originProvince
+    ): string {
+        if (!$originCity && !$originProvince) {
+            return $defaultDestTier;
+        }
+
+        $cleanOriginCity = $originCity ? IndonesiaRegionService::stripCityPrefix($originCity) : '';
+        $cleanDestCity = IndonesiaRegionService::stripCityPrefix($destCity);
+
+        $normOriginProv = IndonesiaRegionService::normalizeProvince($originProvince)
+            ?? ($originCity ? IndonesiaRegionService::findProvinceByCity($originCity) : null);
+        $normDestProv = IndonesiaRegionService::normalizeProvince($destProvince)
+            ?? IndonesiaRegionService::findProvinceByCity($destCity);
+
+        // If origin is Jakarta / DKI Jakarta, default table is already Jakarta-centric
+        if ($normOriginProv === 'DKI Jakarta') {
+            return $defaultDestTier;
+        }
+
+        // Same city (e.g. Mitra Kota Bandung -> Pembeli Kota Bandung)
+        if ($cleanOriginCity !== '' && $cleanOriginCity === $cleanDestCity) {
+            return 'pusat';
+        }
+
+        // Same province (e.g. Mitra Bandung -> Pembeli Cirebon, both Jawa Barat)
+        if ($normOriginProv && $normDestProv && $normOriginProv === $normDestProv) {
+            return 'jabodetabek';
+        }
+
+        // Both on Java island
+        $originTier = IndonesiaRegionService::tierForProvince($normOriginProv);
+        $javaTiers = ['pusat', 'jabodetabek', 'jawa_dekat', 'jawa'];
+        if (in_array($originTier, $javaTiers, true) && in_array($defaultDestTier, $javaTiers, true)) {
+            return 'jawa';
+        }
+
+        // Same outer-island group (e.g. both Sumatera/Bali or both Kalimantan/Sulawesi)
+        if ($originTier && $originTier === $defaultDestTier) {
+            return 'jawa';
+        }
+
+        return $defaultDestTier;
+    }
+
+    /**
      * Unified quote payload used by both frontend AJAX quote and authoritative checkout submission.
      */
     public static function buildQuote(
@@ -217,19 +276,40 @@ class ShippingService
         ?string $province = null,
         int $weightGrams = 500,
         ?float $lat = null,
-        ?float $lng = null
+        ?float $lng = null,
+        ?string $originCity = null,
+        ?string $originProvince = null
     ): array {
         $distInfo = DistanceService::getDistanceAndZone($city, $province, $lat, $lng);
         $zone = $distInfo['zone'];
         $distanceKm = (int) $distInfo['distance_km'];
 
-        $tokoAvailable = (bool) $zone['toko_available'] && $distanceKm <= self::MAX_TOKO_KM;
-        $codAvailable = $tokoAvailable && $distanceKm > 0 && $distanceKm <= self::MAX_COD_KM;
+        $normOriginProv = IndonesiaRegionService::normalizeProvince($originProvince)
+            ?? ($originCity ? IndonesiaRegionService::findProvinceByCity($originCity) : null);
+        $isCustomNonJakartaOrigin = $normOriginProv !== null && $normOriginProv !== 'DKI Jakarta';
+
+        if ($isCustomNonJakartaOrigin) {
+            $sameCity = $originCity && IndonesiaRegionService::stripCityPrefix($originCity) === IndonesiaRegionService::stripCityPrefix($city);
+            $tokoAvailable = $sameCity;
+            $codAvailable = $sameCity;
+            if ($sameCity) {
+                $distanceKm = 4;
+            }
+        } else {
+            $tokoAvailable = (bool) $zone['toko_available'] && $distanceKm <= self::MAX_TOKO_KM;
+            $codAvailable = $tokoAvailable && $distanceKm > 0 && $distanceKm <= self::MAX_COD_KM;
+        }
+
         $tokoCalc = self::calculate($distanceKm);
-        $expData = self::getExpeditionOptions($city, $province, $weightGrams);
+        $expData = self::getExpeditionOptions($city, $province, $weightGrams, $originCity, $originProvince);
+
+        $originLabel = $originCity
+            ? ($originProvince ? "{$originCity}, {$originProvince}" : $originCity)
+            : config('catalog.store_city', DistanceService::STORE_CITY);
 
         return [
             'zone'           => $zone,
+            'origin_label'   => $originLabel,
             'distance_km'    => $distanceKm,
             'duration'       => $distInfo['duration'] ?? '-',
             'distance_source'=> $distInfo['source'] ?? 'zone_estimate',
@@ -256,9 +336,11 @@ class ShippingService
         ?string $requestedExpeditionService,
         string $requestedPaymentMethod,
         ?float $lat = null,
-        ?float $lng = null
+        ?float $lng = null,
+        ?string $originCity = null,
+        ?string $originProvince = null
     ): array {
-        $quote = self::buildQuote($city, $province, $weightGrams, $lat, $lng);
+        $quote = self::buildQuote($city, $province, $weightGrams, $lat, $lng, $originCity, $originProvince);
 
         // Enforce courier eligibility on server
         $courierType = ($requestedCourierType === 'toko' && $quote['toko_available'])

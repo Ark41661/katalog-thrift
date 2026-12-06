@@ -20,6 +20,7 @@ class Product extends Model
         'image', 'image_path',
         'shopee_url', 'tokopedia_url',
         'is_active', 'is_sold', 'is_new_arrival', 'has_variants', 'stock',
+        'is_washed', 'defect_notes', 'chest_cm', 'length_cm',
         'meta_title', 'meta_description', 'meta_keywords',
         'total_views', 'total_wa_clicks',
     ];
@@ -29,6 +30,9 @@ class Product extends Model
         'is_sold'          => 'boolean',
         'is_new_arrival'   => 'boolean',
         'has_variants'     => 'boolean',
+        'is_washed'        => 'boolean',
+        'chest_cm'         => 'integer',
+        'length_cm'        => 'integer',
         'lookbook_pairing' => 'array',
         'size_chart'       => 'array',
     ];
@@ -56,6 +60,26 @@ class Product extends Model
     public function variants()
     {
         return $this->hasMany(ProductVariant::class);
+    }
+
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function getGalleryUrlsAttribute(): array
+    {
+        $urls = [];
+        if ($this->image_url) {
+            $urls[] = $this->image_url;
+        }
+        $gallery = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        foreach ($gallery as $img) {
+            if ($img->url && !in_array($img->url, $urls, true)) {
+                $urls[] = $img->url;
+            }
+        }
+        return $urls;
     }
 
     public function activeVariants()

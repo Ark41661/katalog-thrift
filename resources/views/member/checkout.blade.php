@@ -325,9 +325,15 @@
 
                     <div class="space-y-4">
                         @foreach($partnerGroups as $partnerId => $items)
-                            @php $storeLabel = $items->first()->product->partner->store_name ?? $storeName; @endphp
+                            @php
+                                $storePartner = $items->first()->product->partner;
+                                $storeLabel = $storePartner->store_name ?? $storeName;
+                                $originText = $storePartner?->origin_city ?? $storeCity;
+                            @endphp
                             <div class="space-y-2.5">
-                                <p class="text-[11px] font-bold tracking-wider text-ink-muted uppercase">🏪 {{ $storeLabel }}</p>
+                                <p class="text-[11px] font-bold tracking-wider text-ink-muted uppercase">
+                                    🏪 {{ $storeLabel }} <span class="font-normal normal-case">· Dikirim dari {{ $originText }}</span>
+                                </p>
                                 @foreach($items as $item)
                                     @php
                                         $p = $item->product;

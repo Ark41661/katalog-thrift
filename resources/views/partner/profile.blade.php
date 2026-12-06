@@ -1,9 +1,13 @@
+@php
+    $originProvince = old('origin_province', $partner->origin_province ?? '');
+    $originCity = old('origin_city', $partner->origin_city ?? '');
+@endphp
 <x-layouts.dashboard
     role="partner"
     :partner="$partner"
     :brand-name="$partner->store_name"
     title="Profil Toko"
-    subtitle="Perbarui identitas, logo, kontak WhatsApp, dan tautan marketplace toko Anda."
+    subtitle="Perbarui identitas, logo, kota asal pengiriman, kontak WhatsApp, dan tautan marketplace toko Anda."
     active="profile"
 >
     <div class="max-w-2xl">
@@ -15,10 +19,10 @@
                 <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Info Toko</h2>
 
                 <div class="mt-4 flex items-center gap-4">
-                    <img src="{{ $partner->logo_url }}" alt="Logo {{ $partner->store_name }}" class="h-20 w-20 rounded-full border-2 border-border object-cover bg-surface-muted">
+                    <img src="{{ $partner->logo_url }}" alt="Logo {{ $partner->store_name }}" class="h-20 w-20 rounded-full border-2 border-border bg-surface-muted object-cover">
                     <div class="flex-1">
                         <label for="logo_file" class="label-editorial">Logo Toko (opsional, maks 1MB)</label>
-                        <input id="logo_file" type="file" name="logo_file" accept="image/*" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                        <input id="logo_file" type="file" name="logo_file" accept=".jpg,.jpeg,.png,.webp" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
                     </div>
                 </div>
 
@@ -35,13 +39,35 @@
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="location" class="label-editorial">Lokasi</label>
-                            <input id="location" type="text" name="location" value="{{ old('location', $partner->location) }}" placeholder="Kota, Provinsi" class="input-editorial">
+                            <label for="location" class="label-editorial">Label Lokasi Tampil</label>
+                            <input id="location" type="text" name="location" value="{{ old('location', $partner->location) }}" placeholder="Contoh: Bandung" class="input-editorial">
                         </div>
                         <div>
                             <label for="whatsapp" class="label-editorial">Nomor WhatsApp</label>
                             <input id="whatsapp" type="text" name="whatsapp" value="{{ old('whatsapp', $partner->whatsapp) }}" placeholder="628xxxxxxxxxx" class="input-editorial">
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card-surface p-5 sm:p-6">
+                <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Kota Asal Pengiriman (Ongkir)</h2>
+                <p class="mt-2 text-xs text-ink-muted">Digunakan otomatis untuk menghitung ongkos kirim pembeli yang membeli produk dari toko Anda.</p>
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="origin_province" class="label-editorial">Provinsi Asal</label>
+                        <select id="origin_province" name="origin_province" onchange="populateOriginCities(this.value)" class="input-editorial">
+                            <option value="">— Ikuti default platform —</option>
+                            @foreach(array_keys($provinceCityMap ?? []) as $prov)
+                                <option value="{{ $prov }}" @selected($originProvince === $prov)>{{ $prov }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="origin_city" class="label-editorial">Kota / Kabupaten Asal</label>
+                        <select id="origin_city" name="origin_city" class="input-editorial">
+                            <option value="">— Pilih Kota/Kab —</option>
+                        </select>
                     </div>
                 </div>
             </section>
@@ -74,4 +100,42 @@
             </div>
         </form>
     </div>
+
+    @push('scripts')
+        <script>
+            const provinceCityMap = @json($provinceCityMap ?? []);
+            const initialOriginProvince = @json($originProvince);
+            const initialOriginCity = @json($originCity);
+
+            function populateOriginCities(prov, selectedCity = '') {
+                const el = document.getElementById('origin_city');
+                const list = provinceCityMap[prov] || [];
+                el.innerHTML = '<option value="">— Pilih Kota/Kab —</option>';
+                let matched = false;
+                list.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    if (selectedCity && c.toLowerCase() === selectedCity.toLowerCase()) {
+                        opt.selected = true;
+                        matched = true;
+                    }
+                    el.appendChild(opt);
+                });
+                if (selectedCity && !matched) {
+                    const opt = document.createElement('option');
+                    opt.value = selectedCity;
+                    opt.textContent = selectedCity;
+                    opt.selected = true;
+                    el.appendChild(opt);
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                if (initialOriginProvince) {
+                    populateOriginCities(initialOriginProvince, initialOriginCity);
+                }
+            });
+        </script>
+    @endpush
 </x-layouts.dashboard>

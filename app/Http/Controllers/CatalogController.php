@@ -103,7 +103,7 @@ class CatalogController extends Controller
 
     public function show(string $slug): View
     {
-        $product = Product::with(['partner', 'reviews.user', 'variants', 'questions.user'])
+        $product = Product::with(['partner', 'reviews.user', 'variants', 'questions.user', 'images'])
             ->where('slug', $slug)->firstOrFail();
 
         $product->increment('total_views');

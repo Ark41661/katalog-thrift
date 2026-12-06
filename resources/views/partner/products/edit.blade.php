@@ -125,6 +125,52 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Existing Gallery Images + Upload More --}}
+            <div class="mt-5 border-t border-border pt-4">
+                <p class="label-editorial">Galeri Foto Tambahan ({{ $product->images->count() }}/5)</p>
+                @if($product->images->isNotEmpty())
+                    <div class="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-5">
+                        @foreach($product->images as $img)
+                            <div class="rounded-lg border border-border bg-canvas p-1.5 text-center">
+                                <img src="{{ $img->url }}" alt="Galeri" class="h-20 w-full rounded object-cover">
+                                <label class="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-accent">
+                                    <input type="checkbox" name="delete_image_ids[]" value="{{ $img->id }}" class="accent-accent">
+                                    Hapus
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+                <div class="mt-3">
+                    <label for="ep-gallery" class="label-editorial">Tambah Foto Galeri Baru (maks 5 total)</label>
+                    <input id="ep-gallery" type="file" name="gallery_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                </div>
+            </div>
+        </section>
+
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Detail Kondisi Thrift & Pengukuran Cepat</h2>
+            <div class="mt-4 space-y-4">
+                <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                    <input type="checkbox" name="is_washed" value="1" @checked(old('is_washed', $product->is_washed ?? true)) class="h-4 w-4 accent-accent">
+                    <span>✓ Sudah dicuci / laundry & siap pakai</span>
+                </label>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="ep-chest" class="label-editorial">Lebar Dada / LD (cm)</label>
+                        <input id="ep-chest" type="number" name="chest_cm" min="20" max="200" value="{{ old('chest_cm', $product->chest_cm) }}" placeholder="Contoh: 56" class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="ep-length" class="label-editorial">Panjang / P (cm)</label>
+                        <input id="ep-length" type="number" name="length_cm" min="20" max="220" value="{{ old('length_cm', $product->length_cm) }}" placeholder="Contoh: 70" class="input-editorial">
+                    </div>
+                </div>
+                <div>
+                    <label for="ep-defects" class="label-editorial">Catatan Minus / Defect (kosongkan jika mulus)</label>
+                    <textarea id="ep-defects" name="defect_notes" rows="2" placeholder="Misal: sedikit fading natural di lengan kiri." class="input-editorial">{{ old('defect_notes', $product->defect_notes) }}</textarea>
+                </div>
+            </div>
         </section>
 
         <section class="card-surface p-5 sm:p-6">

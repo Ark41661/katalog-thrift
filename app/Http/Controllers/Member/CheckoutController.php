@@ -146,8 +146,9 @@ class CheckoutController extends Controller
                     }
 
                     $groupWeightGrams = max(500, $groupQty * $itemWeight);
+                    $groupPartner = $groupItems->first()?->product?->partner;
 
-                    // 3. Authoritative server-side shipping & payment resolution (anti-tampering)
+                    // 3. Authoritative server-side shipping & payment resolution (origin-aware & anti-tampering)
                     $resolved = ShippingService::resolveForCheckout(
                         city: $data['city'],
                         province: $normalizedProvince,
@@ -158,6 +159,8 @@ class CheckoutController extends Controller
                         requestedPaymentMethod: $data['payment_method'],
                         lat: $lat,
                         lng: $lng,
+                        originCity: $groupPartner?->origin_city,
+                        originProvince: $groupPartner?->origin_province,
                     );
 
                     $totalAmount = $groupSubtotal + $resolved['shipping_cost'] + $resolved['expedition_cost'];
@@ -293,12 +296,13 @@ class CheckoutController extends Controller
             'lng'      => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        $cartItems = Cart::with('product')->where('user_id', auth()->id())->get();
+        $cartItems = Cart::with('product.partner')->where('user_id', auth()->id())->get();
         $itemWeight = (int) config('catalog.item_weight_grams', 500);
         $partnerGroups = $cartItems->groupBy(fn($item) => $item->product?->partner_id ?? 0);
         $partnerCount = max(1, $partnerGroups->count());
+        $primaryPartner = $cartItems->first()?->product?->partner;
 
-        // Quote per primary package weight (and calculate aggregate shipping across partner splits)
+        // Quote per primary package weight (origin-aware from partner's origin city/province)
         $lat = isset($data['lat']) ? (float) $data['lat'] : null;
         $lng = isset($data['lng']) ? (float) $data['lng'] : null;
 
@@ -311,6 +315,8 @@ class CheckoutController extends Controller
             weightGrams: $totalWeightGrams,
             lat: $lat,
             lng: $lng,
+            originCity: $primaryPartner?->origin_city,
+            originProvince: $primaryPartner?->origin_province,
         );
 
         return response()->json([

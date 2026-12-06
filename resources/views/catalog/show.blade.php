@@ -1,5 +1,6 @@
 @php
     $imageUrl = $product->image_url;
+    $galleryUrls = $product->gallery_urls;
     $activeVariants = $product->has_variants
         ? $product->variants->where('is_active', true)->values()
         : collect();
@@ -13,7 +14,7 @@
         '@context'    => 'https://schema.org/',
         '@type'       => 'Product',
         'name'        => $product->name,
-        'image'       => [$imageUrl],
+        'image'       => !empty($galleryUrls) ? $galleryUrls : [$imageUrl],
         'description' => strip_tags((string) ($product->meta_description ?? $product->description)),
         'brand'       => ['@type' => 'Brand', 'name' => $product->brand ?: $storeName],
         'offers'      => [
@@ -73,24 +74,44 @@
 
         {{-- MAIN 2-COLUMN PRODUCT GRID --}}
         <div class="grid items-start gap-8 lg:grid-cols-[1.05fr_1fr]">
-            {{-- Left: Product Photo --}}
-            <div class="card-surface overflow-hidden">
-                <div class="relative aspect-[4/5] w-full bg-surface-muted">
-                    <img
-                        src="{{ $imageUrl }}"
-                        alt="{{ $product->name }}"
-                        class="h-full w-full object-cover"
-                    >
-                    @if($product->is_sold)
-                        <span class="absolute top-4 left-4 rounded-full bg-charcoal/90 px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-white uppercase">
-                            SOLD OUT
+            {{-- Left: Interactive Multi-Photo Product Gallery --}}
+            <div class="space-y-3">
+                <div class="card-surface overflow-hidden">
+                    <div class="relative aspect-[4/5] w-full cursor-zoom-in bg-surface-muted" onclick="openLightbox()">
+                        <img
+                            id="main-product-img"
+                            src="{{ $imageUrl }}"
+                            alt="{{ $product->name }}"
+                            class="h-full w-full object-cover transition-opacity duration-200"
+                        >
+                        @if($product->is_sold)
+                            <span class="absolute top-4 left-4 rounded-full bg-charcoal/90 px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-white uppercase">
+                                SOLD OUT
+                            </span>
+                        @elseif($product->is_new_arrival)
+                            <span class="absolute top-4 left-4 rounded-full bg-accent px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-white uppercase">
+                                NEW ARRIVAL
+                            </span>
+                        @endif
+                        <span class="absolute right-3 bottom-3 rounded-full bg-charcoal/75 px-3 py-1 text-[11px] font-semibold text-white">
+                            🔍 Perbesar ({{ count($galleryUrls) }} foto)
                         </span>
-                    @elseif($product->is_new_arrival)
-                        <span class="absolute top-4 left-4 rounded-full bg-accent px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-white uppercase">
-                            NEW ARRIVAL
-                        </span>
-                    @endif
+                    </div>
                 </div>
+
+                @if(count($galleryUrls) > 1)
+                    <div class="grid grid-cols-5 gap-2" role="list" aria-label="Galeri foto produk">
+                        @foreach($galleryUrls as $gIdx => $gUrl)
+                            <button
+                                type="button"
+                                onclick="switchMainPhoto('{{ $gUrl }}', this)"
+                                class="gallery-thumb aspect-square overflow-hidden rounded-lg border-2 transition-all {{ $gIdx === 0 ? 'border-accent ring-1 ring-accent/30' : 'border-border hover:border-border-strong' }}"
+                            >
+                                <img src="{{ $gUrl }}" alt="{{ $product->name }} foto {{ $gIdx + 1 }}" loading="lazy" class="h-full w-full object-cover">
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             {{-- Right: Product Info & Actions --}}
@@ -121,6 +142,16 @@
                         <span class="rounded-full border border-border bg-canvas px-3 py-1 font-bold text-sage">
                             Kondisi {{ $product->condition }}
                         </span>
+                        @if($product->is_washed ?? true)
+                            <span class="rounded-full border border-sage/30 bg-sage-tint/70 px-3 py-1 font-bold text-sage">
+                                🧼 Sudah Laundry
+                            </span>
+                        @endif
+                        @if($product->chest_cm || $product->length_cm)
+                            <span class="rounded-full border border-border bg-canvas px-3 py-1 font-bold text-ink tabular-nums">
+                                📏 {{ $product->chest_cm ? 'LD ' . $product->chest_cm . 'cm' : '' }}{{ ($product->chest_cm && $product->length_cm) ? ' × ' : '' }}{{ $product->length_cm ? 'P ' . $product->length_cm . 'cm' : '' }}
+                            </span>
+                        @endif
                         @if($product->color)
                             <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-3 py-1 font-semibold text-ink">
                                 @if($product->color_hex)
@@ -223,6 +254,18 @@
                             @endif
                         </div>
                     </div>
+
+                    {{-- Thrift Condition & Defect Transparency Box --}}
+                    @if($product->defect_notes)
+                        <div class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
+                            <p class="font-extrabold">🔎 Catatan Minus / Defect</p>
+                            <p class="mt-1 leading-relaxed">{{ $product->defect_notes }}</p>
+                        </div>
+                    @else
+                        <div class="mt-4 rounded-xl border border-sage/25 bg-sage-tint/40 px-3.5 py-2.5 text-xs font-semibold text-sage">
+                            ✓ Tidak ada minus berarti — telah dikurasi dan siap pakai.
+                        </div>
+                    @endif
 
                     {{-- Description & Story --}}
                     <div class="mt-6 space-y-4 border-t border-border pt-5 text-sm leading-relaxed text-ink">
@@ -457,9 +500,53 @@
         @endif
     </section>
 
+    {{-- Lightbox Zoom Modal --}}
+    <div id="photo-lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/90 p-4 backdrop-blur-xs">
+        <button type="button" onclick="closeLightbox()" aria-label="Tutup pratinjau" class="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg font-bold text-white hover:bg-white/25">✕</button>
+        <img id="lightbox-img" src="{{ $imageUrl }}" alt="{{ $product->name }}" onclick="event.stopPropagation()" class="max-h-[90vh] max-w-[92vw] rounded-xl object-contain shadow-2xl">
+    </div>
+
     @push('scripts')
         <script>
             const waTrackBase = '{{ $waTrackUrl }}';
+
+            function switchMainPhoto(url, thumbEl) {
+                const main = document.getElementById('main-product-img');
+                const lb = document.getElementById('lightbox-img');
+                if (main) main.src = url;
+                if (lb) lb.src = url;
+                document.querySelectorAll('.gallery-thumb').forEach(btn => {
+                    btn.classList.remove('border-accent', 'ring-1', 'ring-accent/30');
+                    btn.classList.add('border-border');
+                });
+                if (thumbEl) {
+                    thumbEl.classList.remove('border-border');
+                    thumbEl.classList.add('border-accent', 'ring-1', 'ring-accent/30');
+                }
+            }
+
+            function openLightbox() {
+                const modal = document.getElementById('photo-lightbox');
+                const main = document.getElementById('main-product-img');
+                const lb = document.getElementById('lightbox-img');
+                if (main && lb) lb.src = main.src;
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            }
+
+            function closeLightbox() {
+                const modal = document.getElementById('photo-lightbox');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') closeLightbox();
+            });
 
             function updateVariant(input) {
                 const price = parseInt(input.dataset.price || '0', 10);

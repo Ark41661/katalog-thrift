@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Notifications\GenericNotification;
 use Illuminate\Http\RedirectResponse;
@@ -70,8 +71,14 @@ class PartnerProductController extends Controller
             'condition'    => ['required', 'string', 'max:50'],
             'description'  => ['required', 'string'],
             'story'        => ['nullable', 'string'],
-            'image_file'   => ['nullable', 'image', 'max:2048'],
+            'image_file'   => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image'        => ['nullable', 'url'],
+            'gallery_images'   => ['nullable', 'array', 'max:5'],
+            'gallery_images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'is_washed'    => ['nullable', 'boolean'],
+            'defect_notes' => ['nullable', 'string', 'max:1000'],
+            'chest_cm'     => ['nullable', 'integer', 'min:20', 'max:200'],
+            'length_cm'    => ['nullable', 'integer', 'min:20', 'max:220'],
             'shopee_url'   => ['nullable', 'url'],
             'tokopedia_url'=> ['nullable', 'url'],
             'is_active'    => ['nullable', 'boolean'],
@@ -138,6 +145,10 @@ class PartnerProductController extends Controller
             'is_new_arrival'=> $request->boolean('is_new_arrival', false),
             'is_sold'       => false,
             'stock'         => $data['stock'] ?? 1,
+            'is_washed'     => $request->boolean('is_washed', true),
+            'defect_notes'  => $data['defect_notes'] ?? null,
+            'chest_cm'      => $data['chest_cm'] ?? null,
+            'length_cm'     => $data['length_cm'] ?? null,
             'has_variants'  => $request->boolean('has_variants', false),
             'meta_title'    => $data['meta_title'] ?? null,
             'meta_description' => $data['meta_description'] ?? null,
@@ -156,6 +167,17 @@ class PartnerProductController extends Controller
             }
         }
 
+        if ($request->hasFile('gallery_images')) {
+            foreach (array_slice($request->file('gallery_images'), 0, 5) as $idx => $file) {
+                $path = $file->store("products/{$partner->id}/gallery", 'public');
+                ProductImage::create([
+                    'product_id' => $product->id,
+                    'image_path' => $path,
+                    'sort_order' => $idx,
+                ]);
+            }
+        }
+
         $partner->recalculateTier();
 
         return redirect()->route('partner.products.index')
@@ -165,6 +187,7 @@ class PartnerProductController extends Controller
     public function edit(Product $product): View
     {
         abort_if($product->partner_id !== $this->partner()->id, 403);
+        $product->load(['images', 'variants']);
 
         return view('partner.products.edit', [
             'partner'          => $this->partner(),
@@ -192,8 +215,16 @@ class PartnerProductController extends Controller
             'condition'    => ['required', 'string', 'max:50'],
             'description'  => ['required', 'string'],
             'story'        => ['nullable', 'string'],
-            'image_file'   => ['nullable', 'image', 'max:2048'],
+            'image_file'   => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image'        => ['nullable', 'url'],
+            'gallery_images'    => ['nullable', 'array', 'max:5'],
+            'gallery_images.*'  => ['file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'delete_image_ids'  => ['nullable', 'array'],
+            'delete_image_ids.*'=> ['integer'],
+            'is_washed'    => ['nullable', 'boolean'],
+            'defect_notes' => ['nullable', 'string', 'max:1000'],
+            'chest_cm'     => ['nullable', 'integer', 'min:20', 'max:200'],
+            'length_cm'    => ['nullable', 'integer', 'min:20', 'max:220'],
             'shopee_url'   => ['nullable', 'url'],
             'tokopedia_url'=> ['nullable', 'url'],
             'is_active'    => ['nullable', 'boolean'],
@@ -262,6 +293,10 @@ class PartnerProductController extends Controller
             'is_sold'       => $request->boolean('is_sold', false),
             'is_new_arrival'=> $request->boolean('is_new_arrival', false),
             'stock'         => $data['stock'] ?? $product->stock ?? 1,
+            'is_washed'     => $request->boolean('is_washed', false),
+            'defect_notes'  => $data['defect_notes'] ?? null,
+            'chest_cm'      => $data['chest_cm'] ?? null,
+            'length_cm'     => $data['length_cm'] ?? null,
             'has_variants'  => $request->boolean('has_variants', false),
             'meta_title'    => $data['meta_title'] ?? $product->meta_title,
             'meta_description' => $data['meta_description'] ?? $product->meta_description,
@@ -277,6 +312,29 @@ class PartnerProductController extends Controller
                     'size'       => $v['size'],
                     'price'      => $v['price'] ?? $product->price,
                     'stock'      => $v['stock'] ?? 1,
+                ]);
+            }
+        }
+
+        if (!empty($data['delete_image_ids'])) {
+            $toDelete = $product->images()->whereIn('id', $data['delete_image_ids'])->get();
+            foreach ($toDelete as $img) {
+                if (!str_starts_with($img->image_path, 'http')) {
+                    Storage::disk('public')->delete($img->image_path);
+                }
+                $img->delete();
+            }
+        }
+
+        if ($request->hasFile('gallery_images')) {
+            $existingCount = $product->images()->count();
+            $slotsLeft = max(0, 5 - $existingCount);
+            foreach (array_slice($request->file('gallery_images'), 0, $slotsLeft) as $idx => $file) {
+                $path = $file->store("products/{$product->partner_id}/gallery", 'public');
+                ProductImage::create([
+                    'product_id' => $product->id,
+                    'image_path' => $path,
+                    'sort_order' => $existingCount + $idx,
                 ]);
             }
         }

@@ -120,6 +120,36 @@
                 <input id="p-img-url" type="url" name="image" value="{{ old('image') }}" placeholder="https://..." oninput="previewUrl(this.value)" class="input-editorial">
                 <img id="url-preview" src="" alt="Preview" class="mt-3 hidden max-h-40 rounded-lg border border-border object-cover">
             </div>
+
+            <div class="mt-5 border-t border-border pt-4">
+                <label for="p-gallery" class="label-editorial">Foto Galeri Tambahan (opsional, maks 5 foto — belakang, tag brand, detail bahan/minus)</label>
+                <input id="p-gallery" type="file" name="gallery_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="input-editorial file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                <p class="mt-1 text-xs text-ink-muted">Pembeli thrift jauh lebih percaya jika ada foto tag, belakang, dan detail bahan.</p>
+            </div>
+        </section>
+
+        <section class="card-surface p-5 sm:p-6">
+            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Detail Kondisi Thrift & Pengukuran Cepat</h2>
+            <div class="mt-4 space-y-4">
+                <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                    <input type="checkbox" name="is_washed" value="1" @checked(old('is_washed', true)) class="h-4 w-4 accent-accent">
+                    <span>✓ Sudah dicuci / laundry & siap pakai</span>
+                </label>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="p-chest" class="label-editorial">Lebar Dada / LD (cm)</label>
+                        <input id="p-chest" type="number" name="chest_cm" min="20" max="200" value="{{ old('chest_cm') }}" placeholder="Contoh: 56" class="input-editorial">
+                    </div>
+                    <div>
+                        <label for="p-length" class="label-editorial">Panjang / P (cm)</label>
+                        <input id="p-length" type="number" name="length_cm" min="20" max="220" value="{{ old('length_cm') }}" placeholder="Contoh: 70" class="input-editorial">
+                    </div>
+                </div>
+                <div>
+                    <label for="p-defects" class="label-editorial">Catatan Minus / Defect (kosongkan jika mulus)</label>
+                    <textarea id="p-defects" name="defect_notes" rows="2" placeholder="Misal: sedikit fading natural di lengan kiri, sablon masih utuh." class="input-editorial">{{ old('defect_notes') }}</textarea>
+                </div>
+            </div>
         </section>
 
         <section class="card-surface p-5 sm:p-6">
