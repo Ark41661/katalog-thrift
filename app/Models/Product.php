@@ -128,7 +128,7 @@ class Product extends Model
     // SEO helpers
     public function getMetaTitleAttribute($value): string
     {
-        return $value ?? $this->name . ' - Thrift Secondstore';
+        return $value ?? $this->name . ' - ' . config('catalog.store_name', 'ThriftHub');
     }
 
     public function getMetaDescriptionAttribute($value): string

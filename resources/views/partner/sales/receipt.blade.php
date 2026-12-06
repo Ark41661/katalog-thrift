@@ -46,7 +46,7 @@
         <div class="header">
             <h1>STRUK PENJUALAN</h1>
             <div class="store">{{ $partner->store_name }}</div>
-            <p>KatalogThrift Platform</p>
+            <p>ThriftHub Platform</p>
             <div class="order-num">#{{ $order->order_number }}</div>
         </div>
 
@@ -125,7 +125,7 @@
 
         <div class="footer">
             <p>Dicetak oleh {{ $partner->store_name }} — {{ now()->format('d F Y H:i') }}</p>
-            <p style="margin-top:6px;">KatalogThrift • Bukti Transaksi Resmi</p>
+            <p style="margin-top:6px;">ThriftHub • Bukti Transaksi Resmi</p>
         </div>
     </div>
 </body>

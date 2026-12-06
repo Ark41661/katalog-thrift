@@ -24,7 +24,7 @@ class DistanceService
 
     private static function userAgent(): string
     {
-        $appName = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) config('app.name', 'KatalogThrift')) ?: 'KatalogThrift';
+        $appName = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) config('app.name', 'ThriftHub')) ?: 'ThriftHub';
         $appUrl = (string) config('app.url', 'https://thrifthub.alwaysdata.net');
         return "{$appName}/2.0 ({$appUrl})";
     }

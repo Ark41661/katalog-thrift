@@ -21,7 +21,7 @@ class OrderStatusMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $store = config('catalog.store_name', 'Katalog Thrift');
+        $store = config('catalog.store_name', 'ThriftHub');
         $inv = $this->order->order_number;
 
         $subject = match ($this->event) {
@@ -46,7 +46,7 @@ class OrderStatusMail extends Mailable
                 'order'         => $this->order->loadMissing('items'),
                 'event'         => $this->event,
                 'recipientRole' => $this->recipientRole,
-                'storeName'     => config('catalog.store_name', 'Katalog Thrift'),
+                'storeName'     => config('catalog.store_name', 'ThriftHub'),
                 'detailUrl'     => $this->recipientRole === 'partner'
                     ? route('partner.orders.show', $this->order)
                     : route('orders.show', $this->order),

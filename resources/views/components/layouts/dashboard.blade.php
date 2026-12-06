@@ -9,7 +9,7 @@
 ])
 @php
     $isPartner = $role === 'partner';
-    $displayBrand = $brandName ?? ($isPartner ? ($partner?->store_name ?? 'Portal Mitra') : config('catalog.store_name', 'Katalog Thrift'));
+    $displayBrand = $brandName ?? ($isPartner ? ($partner?->store_name ?? 'Portal Mitra') : config('catalog.store_name', 'ThriftHub'));
     $displayRole = $brandRole ?? ($isPartner ? 'Portal Mitra' : 'Super Admin');
     $logoutRoute = $isPartner ? route('partner.logout') : route('admin.logout');
 

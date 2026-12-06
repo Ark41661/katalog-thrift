@@ -33,19 +33,29 @@ class CatalogController extends Controller
             ->where('is_active', true)
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'));
 
+        if ($request->filled('q')) {
+            $term = trim((string) $request->q);
+            $query->where(function ($sub) use ($term) {
+                $sub->where('name', 'like', "%{$term}%")
+                    ->orWhere('brand', 'like', "%{$term}%")
+                    ->orWhere('description', 'like', "%{$term}%");
+            });
+        }
+
         if ($request->filled('category'))    $query->where('product_type', $request->category);
         if ($request->filled('brand'))       $query->where('brand', $request->brand);
         if ($request->filled('partner'))     $query->where('partner_id', $request->partner);
         if ($request->filled('size'))        $query->where('size', $request->size);
         if ($request->filled('min_price'))   $query->where('price', '>=', (int) $request->min_price);
         if ($request->filled('max_price'))   $query->where('price', '<=', (int) $request->max_price);
-        if ($request->filled('condition'))    $query->where('condition', $request->condition);
+        if ($request->filled('condition'))   $query->where('condition', $request->condition);
         if ($request->filled('availability')) {
             $request->availability === 'sold'
                 ? $query->where('is_sold', true)
                 : $query->where('is_sold', false);
         }
-        if ($request->filled('new_arrival')) $query->where('is_new_arrival', true);
+        if ($request->boolean('new_arrival')) $query->where('is_new_arrival', true);
+        if ($request->boolean('washed'))      $query->where('is_washed', true);
 
         $sort = $request->get('sort', 'newest');
         match ($sort) {
@@ -61,13 +71,25 @@ class CatalogController extends Controller
             ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->latest()->take(4)->get();
 
-        $allSizes    = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
-            ->where('is_active', true)->distinct()->orderBy('size')->pluck('size');
-        $allBrands   = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
+        $sizeOrder = ['XXS' => 1, 'XS' => 2, 'S' => 3, 'M' => 4, 'L' => 5, 'XL' => 6, 'XXL' => 7, '2XL' => 7, 'XXXL' => 8, '3XL' => 8, 'ALL SIZE' => 9, 'FREE SIZE' => 9];
+        $allSizes  = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
+            ->where('is_active', true)
+            ->whereNotNull('size')->where('size', '!=', '')
+            ->distinct()->pluck('size')
+            ->sortBy(fn($s) => [$sizeOrder[strtoupper(trim($s))] ?? 50, strtoupper($s)])
+            ->values();
+
+        $brandCounts = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
             ->where('is_active', true)->whereNotNull('brand')->where('brand', '!=', '')
-            ->distinct()->orderBy('brand')->pluck('brand');
+            ->selectRaw('brand, count(*) as total')
+            ->groupBy('brand')
+            ->orderBy('brand')
+            ->pluck('total', 'brand');
+        $allBrands = $brandCounts->keys()->values();
+
         $allConditions = Product::whereHas('partner', fn($q) => $q->where('status', 'approved'))
-            ->where('is_active', true)->distinct()->orderBy('condition')->pluck('condition');
+            ->where('is_active', true)->whereNotNull('condition')->where('condition', '!=', '')
+            ->distinct()->orderByDesc('condition')->pluck('condition');
         $allPartners = Partner::where('status', 'approved')->orderBy('store_name')->get();
 
         $productTypes   = config('catalog.product_types', []);
@@ -92,12 +114,13 @@ class CatalogController extends Controller
             'newArrivals'    => $newArrivals,
             'allSizes'       => $allSizes,
             'allBrands'      => $allBrands,
+            'brandCounts'    => $brandCounts,
             'allConditions'  => $allConditions,
             'allPartners'    => $allPartners,
             'productTypes'   => $productTypes,
             'categoryCounts' => $categoryCounts,
             'wishlistIds'    => $wishlistIds,
-            'filters'        => $request->only(['category', 'brand', 'partner', 'size', 'min_price', 'max_price', 'condition', 'availability', 'new_arrival', 'sort']),
+            'filters'        => $request->only(['q', 'category', 'brand', 'partner', 'size', 'min_price', 'max_price', 'condition', 'availability', 'new_arrival', 'washed', 'sort']),
         ]);
     }
 

@@ -44,7 +44,7 @@
     <div class="receipt">
         <div class="header">
             <h1>STRUK PENJUALAN</h1>
-            <p>KatalogThrift Platform</p>
+            <p>ThriftHub Platform</p>
             <div class="order-num">#{{ $order->order_number }}</div>
         </div>
 
@@ -143,7 +143,7 @@
 
         <div class="footer">
             <p>Dicetak oleh Admin — {{ now()->format('d F Y H:i') }}</p>
-            <p style="margin-top:6px;">KatalogThrift • Sistem Manajemen Thrift Store</p>
+            <p style="margin-top:6px;">ThriftHub • Sistem Manajemen Thrift Store</p>
         </div>
     </div>
 </body>

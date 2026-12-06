@@ -6,7 +6,7 @@
     'storeName' => null,
 ])
 @php
-    $brandName = $storeName ?? config('catalog.store_name', 'Katalog Thrift');
+    $brandName = $storeName ?? config('catalog.store_name', 'ThriftHub');
     $pageTitle = $title ? "{$title} — {$brandName}" : $brandName;
     $metaDescription = $description ?? config('catalog.store_tagline', 'Platform kurasi thrift & preloved fashion multi-mitra terpercaya.');
     $memberUser = auth('member')->user() ?? auth()->user();

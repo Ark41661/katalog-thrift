@@ -21,7 +21,7 @@
 
     $bankName = config('catalog.bank_name', 'BCA');
     $bankAccount = config('catalog.bank_account', '1234567890');
-    $bankHolder = config('catalog.bank_holder', 'Katalog Thrift');
+    $bankHolder = config('catalog.bank_holder', 'ThriftHub');
     $waNumber = preg_replace('/[^0-9]/', '', (string) config('catalog.whatsapp_number', '6281234567890'));
     $waMessage = rawurlencode(
         "Halo Admin {$storeName}, saya ingin konfirmasi pembayaran pesanan:\n" .

@@ -33,7 +33,7 @@ class LogActivityMiddleware
 
         $method = strtoupper($request->method());
         $isWrite = in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true);
-        $adminPrefix = '/' . trim((string) config('admin.entry_path', 'portal-admin-secondstore'), '/');
+        $adminPrefix = '/' . trim((string) config('admin.entry_path', 'portal-admin-thrifthub'), '/');
         $isAdminPath = $path === $adminPrefix || str_starts_with($path, $adminPrefix . '/');
         $isPartnerPath = str_starts_with($path, '/mitra/');
 

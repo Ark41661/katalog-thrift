@@ -191,4 +191,72 @@ class MinimalUxAndAuditLogTest extends TestCase
             ->assertSee('Rincian')
             ->assertSee('id="log-detail-modal"', false);
     }
+
+    public function test_thrifthub_rebrand_and_modern_ecommerce_catalog_filter(): void
+    {
+        config()->set('catalog.store_name', 'ThriftHub');
+        config()->set('catalog.bank_holder', 'ThriftHub');
+
+        $partnerUser = User::factory()->create(['role' => 'partner']);
+        $partner = Partner::create([
+            'user_id'    => $partnerUser->id,
+            'store_name' => 'Vintage Lab',
+            'store_slug' => 'vintage-lab-' . uniqid(),
+            'status'     => 'approved',
+        ]);
+
+        Product::create([
+            'partner_id'   => $partner->id,
+            'slug'         => 'carhartt-washed-' . uniqid(),
+            'name'         => 'Carhartt Detroit Jacket',
+            'brand'        => 'Carhartt',
+            'product_type' => 'jacket',
+            'price'        => 220000,
+            'size'         => 'L',
+            'condition'    => '9/10',
+            'description'  => 'Jaket kanvas tebal sudah laundry.',
+            'image'        => 'https://example.com/detroit.jpg',
+            'is_active'    => true,
+            'is_sold'      => false,
+            'is_washed'    => true,
+            'stock'        => 1,
+        ]);
+
+        Product::create([
+            'partner_id'   => $partner->id,
+            'slug'         => 'nike-unwashed-' . uniqid(),
+            'name'         => 'Nike Basic Tee',
+            'brand'        => 'Nike',
+            'product_type' => 'tshirt',
+            'price'        => 95000,
+            'size'         => 'M',
+            'condition'    => '8.5/10',
+            'description'  => 'Kaos katun vintage.',
+            'image'        => 'https://example.com/tee.jpg',
+            'is_active'    => true,
+            'is_sold'      => false,
+            'is_washed'    => false,
+            'stock'        => 1,
+        ]);
+
+        // Combined inline search + washed + size + price range renders active filter chips & sidebar & drawer
+        $res = $this->get(route('catalog.index', [
+            'q'         => 'Detroit',
+            'washed'    => 1,
+            'size'      => 'L',
+            'min_price' => 150000,
+            'max_price' => 300000,
+        ]));
+
+        $res->assertOk()
+            ->assertSee('ThriftHub')
+            ->assertDontSee('KatalogThrift')
+            ->assertSee('data-catalog-sidebar', false)
+            ->assertSee('data-active-filter-chips', false)
+            ->assertSee('id="catalog-filter-drawer"', false)
+            ->assertSee('Carhartt Detroit Jacket')
+            ->assertDontSee('Nike Basic Tee')
+            ->assertSee('Sudah Dicuci')
+            ->assertSee('Ukuran: L');
+    }
 }

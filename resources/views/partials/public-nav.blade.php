@@ -1,6 +1,6 @@
 @php
     $active = $activeNav ?? '';
-    $brandName = $storeName ?? config('catalog.store_name', 'Katalog Thrift');
+    $brandName = $storeName ?? config('catalog.store_name', 'ThriftHub');
     $memberUser = auth('member')->user() ?? auth()->user();
 @endphp
 <header class="topbar">

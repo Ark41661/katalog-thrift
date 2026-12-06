@@ -20,7 +20,7 @@ class PayoutStatusMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $store = config('catalog.store_name', 'Katalog Thrift');
+        $store = config('catalog.store_name', 'ThriftHub');
         $num = $this->payout->payout_number;
 
         $subject = match ($this->event) {
@@ -40,7 +40,7 @@ class PayoutStatusMail extends Mailable
             with: [
                 'payout'    => $this->payout->loadMissing('partner'),
                 'event'     => $this->event,
-                'storeName' => config('catalog.store_name', 'Katalog Thrift'),
+                'storeName' => config('catalog.store_name', 'ThriftHub'),
                 'detailUrl' => route('partner.payouts.show', $this->payout),
             ],
         );

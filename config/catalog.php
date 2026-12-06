@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'store_name'    => env('STORE_NAME', 'THRIFT SECONDSTORE'),
-    'store_tagline' => env('STORE_TAGLINE', 'Hoodie thrift pilihan dengan kondisi terbaik.'),
-    'store_about'   => env('STORE_ABOUT', 'Kami adalah toko thrift yang fokus pada hoodie dan fashion streetwear pilihan dengan kualitas terbaik.'),
+    'store_name'    => env('STORE_NAME', 'ThriftHub'),
+    'store_tagline' => env('STORE_TAGLINE', 'Platform kurasi thrift & preloved fashion multi-mitra terpercaya.'),
+    'store_about'   => env('STORE_ABOUT', 'ThriftHub adalah platform kurasi thrift & preloved streetwear multi-mitra pilihan dengan kualitas terbaik.'),
     'store_since'   => env('STORE_SINCE', '2024'),
     'store_location'=> env('STORE_LOCATION', 'Indonesia'),
     'store_lat'     => env('STORE_LAT', '-6.1839'),
@@ -12,10 +12,10 @@ return [
     'whatsapp_number' => env('WHATSAPP_NUMBER', '6281234567890'),
     'bank_name'     => env('BANK_NAME', 'BCA'),
     'bank_account'  => env('BANK_ACCOUNT', '1234567890'),
-    'bank_holder'   => env('BANK_HOLDER', 'Katalog Thrift'),
+    'bank_holder'   => env('BANK_HOLDER', 'ThriftHub'),
     'item_weight_grams' => (int) env('ITEM_WEIGHT_GRAMS', 500),
     'catalog_season' => env('CATALOG_SEASON', 'FALL WINTER 2026'),
-    'catalog_title' => env('CATALOG_TITLE', 'THRIFT LOOKBOOK'),
+    'catalog_title' => env('CATALOG_TITLE', 'ThriftHub Catalog'),
 
     // Kategori produk — dipakai di filter katalog & form admin
     'product_types' => [
@@ -34,8 +34,8 @@ return [
         'other'     => ['label' => 'Lainnya',       'emoji' => '📦', 'pairing' => []],
     ],
     'social_links' => [
-        'instagram' => env('SOCIAL_INSTAGRAM', 'https://www.instagram.com/thrift.secondstore/'),
-        'tiktok' => env('SOCIAL_TIKTOK', 'https://www.tiktok.com/@secondstore.id'),
+        'instagram' => env('SOCIAL_INSTAGRAM', 'https://www.instagram.com/thrifthub.id/'),
+        'tiktok' => env('SOCIAL_TIKTOK', 'https://www.tiktok.com/@thrifthub.id'),
         'tokopedia' => env('SOCIAL_TOKOPEDIA', 'https://www.tokopedia.com/'),
         'shopee' => env('SOCIAL_SHOPEE', 'https://shopee.co.id/'),
     ],
@@ -43,7 +43,7 @@ return [
     'use_fulltext_search' => (bool) env('CATALOG_USE_FULLTEXT_SEARCH', false),
 
     'landing_hero' => [
-        'title' => env('LANDING_HERO_TITLE', env('CATALOG_TITLE', 'THRIFT LOOKBOOK')),
+        'title' => env('LANDING_HERO_TITLE', env('CATALOG_TITLE', 'ThriftHub')),
         'subtitle' => env('LANDING_HERO_SUBTITLE', env('BRAND_TAGLINE', env('STORE_TAGLINE', 'Hoodie thrift pilihan dengan kondisi terbaik.'))),
         'cta_text' => env('LANDING_HERO_CTA_TEXT', 'Lihat Katalog'),
         'image' => env('LANDING_HERO_IMAGE', env('CATALOG_COVER_IMAGE', 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80')),

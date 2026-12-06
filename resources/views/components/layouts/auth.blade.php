@@ -4,7 +4,7 @@
     'badge' => null,
 ])
 @php
-    $brandName = config('catalog.store_name', 'Katalog Thrift');
+    $brandName = config('catalog.store_name', 'ThriftHub');
 @endphp
 <!DOCTYPE html>
 <html lang="id">

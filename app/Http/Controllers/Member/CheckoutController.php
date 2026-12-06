@@ -70,7 +70,7 @@ class CheckoutController extends Controller
             'bankInfo'        => [
                 'name'    => config('catalog.bank_name', 'BCA'),
                 'account' => config('catalog.bank_account', '1234567890'),
-                'holder'  => config('catalog.bank_holder', 'Katalog Thrift'),
+                'holder'  => config('catalog.bank_holder', 'ThriftHub'),
             ],
         ]);
     }
