@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderDispute;
 use App\Notifications\GenericNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class OrderController extends Controller
     {
         abort_if($order->user_id !== auth()->id(), 403);
 
-        $order->load('items.product.partner');
+        $order->load(['items.product.partner', 'dispute']);
 
         return view('member.order-detail', [
             'order'     => $order,
@@ -146,5 +147,52 @@ class OrderController extends Controller
         }
 
         return back()->with('success', 'Terima kasih! Pesanan telah ditandai selesai diterima.');
+    }
+
+    /**
+     * Buyer submits a dispute / return request on a shipped or delivered order.
+     */
+    public function storeDispute(Request $request, Order $order): RedirectResponse
+    {
+        abort_if($order->user_id !== auth()->id(), 403);
+
+        if (!in_array($order->status, ['shipped', 'delivered'], true)) {
+            return back()->with('error', 'Komplain hanya dapat diajukan untuk pesanan yang sudah dikirim atau diterima.');
+        }
+
+        if ($order->dispute()->exists()) {
+            return back()->with('error', 'Komplain untuk pesanan ini sudah pernah diajukan.');
+        }
+
+        $data = $request->validate([
+            'reason'      => ['required', 'string', 'max:120'],
+            'description' => ['required', 'string', 'max:1500'],
+            'evidence'    => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $evidencePath = $request->hasFile('evidence')
+            ? $request->file('evidence')->store('disputes', 'public')
+            : null;
+
+        OrderDispute::create([
+            'order_id'      => $order->id,
+            'user_id'       => auth()->id(),
+            'reason'        => $data['reason'],
+            'description'   => $data['description'],
+            'evidence_path' => $evidencePath,
+            'status'        => 'open',
+        ]);
+
+        // Notify involved partner(s)
+        $order->load('items.product.partner.user');
+        foreach ($order->items as $item) {
+            $item->product?->partner?->user?->notify(new GenericNotification(
+                "Pembeli mengajukan komplain untuk pesanan #{$order->order_number} ({$data['reason']}).",
+                '⚠️',
+                route('partner.orders.show', $order)
+            ));
+        }
+
+        return back()->with('success', 'Komplain/retur berhasil dikirim dan sedang ditinjau oleh Admin.');
     }
 }

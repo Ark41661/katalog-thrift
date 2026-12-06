@@ -266,6 +266,12 @@
                         <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($order->expedition_cost, 0, ',', '.') }}</span>
                     </div>
                 @endif
+                @if($order->discount_amount > 0)
+                    <div class="flex justify-between text-sage">
+                        <span>Diskon Voucher {{ $order->voucher_code ? '(' . $order->voucher_code . ')' : '' }}</span>
+                        <span class="font-bold tabular-nums">-Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</span>
+                    </div>
+                @endif
                 <div class="flex items-baseline justify-between border-t border-charcoal pt-3 text-base font-extrabold text-ink">
                     <span>Total Pembayaran</span>
                     <span class="text-lg text-accent tabular-nums">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
@@ -313,6 +319,49 @@
                         <button type="submit" class="rounded-lg border border-accent/30 bg-accent-tint px-4 py-2 text-xs font-bold text-accent hover:bg-accent hover:text-white">
                             Batalkan Pesanan
                         </button>
+                    </form>
+                </details>
+            </section>
+        @endif
+
+        {{-- Dispute / Return Section --}}
+        @if($order->dispute)
+            <section class="card-surface mt-4 border-l-4 border-l-amber-500 p-5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="font-extrabold text-ink">⚖️ Status Komplain / Retur</p>
+                    <span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">{{ str_replace('_', ' ', $order->dispute->status) }}</span>
+                </div>
+                <p class="mt-2 font-semibold text-ink">Alasan: {{ $order->dispute->reason }}</p>
+                <p class="mt-1 text-ink-muted">{{ $order->dispute->description }}</p>
+                @if($order->dispute->admin_notes)
+                    <p class="mt-2 rounded-lg bg-canvas p-2.5 text-ink"><strong>Keputusan Admin:</strong> {{ $order->dispute->admin_notes }}</p>
+                @endif
+            </section>
+        @elseif(in_array($order->status, ['shipped', 'delivered'], true))
+            <section class="card-surface mt-4 p-5">
+                <details>
+                    <summary class="cursor-pointer text-xs font-bold text-amber-800">⚠️ Barang tidak sesuai / ada minus tak disebutkan? Ajukan Komplain / Retur</summary>
+                    <form method="POST" action="{{ route('orders.dispute', $order) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
+                        @csrf
+                        <div>
+                            <label for="dispute-reason" class="mb-1 block text-xs font-bold text-ink">Alasan Komplain *</label>
+                            <select id="dispute-reason" name="reason" required class="input-editorial text-xs">
+                                <option value="">— Pilih Alasan —</option>
+                                <option value="Kondisi/minus tidak sesuai deskripsi">Kondisi/minus tidak sesuai deskripsi</option>
+                                <option value="Salah kirim ukuran atau produk">Salah kirim ukuran atau produk</option>
+                                <option value="Barang rusak saat diterima">Barang rusak saat diterima</option>
+                                <option value="Paket tidak lengkap">Paket tidak lengkap</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="dispute-desc" class="mb-1 block text-xs font-bold text-ink">Detail Kronologi *</label>
+                            <textarea id="dispute-desc" name="description" rows="3" required maxlength="1500" placeholder="Jelaskan kendala barang yang diterima..." class="input-editorial text-xs"></textarea>
+                        </div>
+                        <div>
+                            <label for="dispute-evidence" class="mb-1 block text-xs font-bold text-ink">Foto Bukti (opsional, JPG/PNG/WEBP maks 4MB)</label>
+                            <input id="dispute-evidence" type="file" name="evidence" accept=".jpg,.jpeg,.png,.webp" class="input-editorial text-xs">
+                        </div>
+                        <button type="submit" class="btn-primary py-2 text-xs">Kirim Komplain ke Admin</button>
                     </form>
                 </details>
             </section>

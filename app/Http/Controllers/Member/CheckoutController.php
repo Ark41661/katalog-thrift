@@ -8,7 +8,9 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductOffer;
 use App\Models\ProductVariant;
+use App\Models\Voucher;
 use App\Services\DistanceService;
 use App\Services\IndonesiaRegionService;
 use App\Services\ShippingService;
@@ -36,13 +38,24 @@ class CheckoutController extends Controller
         }
 
         $addresses = auth()->user()->addresses()->orderByDesc('is_default')->latest()->get();
-        $subtotal = (int) $cartItems->sum(fn($item) => ($item->variant?->price ?? $item->product->price) * $item->quantity);
+        $userId = auth()->id();
+        $acceptedOffers = ProductOffer::where('buyer_id', $userId)
+            ->where('status', 'accepted')
+            ->get()
+            ->keyBy('product_id');
+
+        $subtotal = (int) $cartItems->sum(function ($item) use ($acceptedOffers) {
+            $offer = $acceptedOffers->get($item->product_id);
+            $unit = $offer ? (int) $offer->offered_price : (int) ($item->variant?->price ?? $item->product->price);
+            return $unit * $item->quantity;
+        });
         $itemWeight = (int) config('catalog.item_weight_grams', 500);
         $totalWeightGrams = max(500, (int) $cartItems->sum('quantity') * $itemWeight);
         $partnerGroups = $cartItems->groupBy(fn($item) => $item->product->partner_id ?? 0);
 
         return view('member.checkout', [
             'cartItems'       => $cartItems,
+            'acceptedOffers'  => $acceptedOffers,
             'partnerGroups'   => $partnerGroups,
             'partnerCount'    => $partnerGroups->count(),
             'addresses'       => $addresses,
@@ -79,6 +92,7 @@ class CheckoutController extends Controller
             'delivery_lat'       => ['nullable', 'numeric', 'between:-90,90'],
             'delivery_lng'       => ['nullable', 'numeric', 'between:-180,180'],
             'save_address'       => ['nullable', 'boolean'],
+            'voucher_code'       => ['nullable', 'string', 'max:40'],
         ]);
 
         $userId = auth()->id();
@@ -131,6 +145,26 @@ class CheckoutController extends Controller
 
                 // 2. Group items by partner so multi-partner carts generate independent orders
                 $groups = $cartItems->groupBy(fn($item) => $lockedProducts[$item->product_id]->partner_id ?? 0);
+
+                // Lock accepted Make-an-Offer deals for this buyer so deal prices apply once
+                $lockedOffers = ProductOffer::where('buyer_id', $userId)
+                    ->where('status', 'accepted')
+                    ->whereIn('product_id', $cartItems->pluck('product_id')->unique())
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+                // Lock & validate optional voucher strictly on server
+                $voucher = null;
+                $voucherApplied = false;
+                $requestedVoucherCode = strtoupper(trim((string) ($data['voucher_code'] ?? '')));
+                if ($requestedVoucherCode !== '') {
+                    $voucher = Voucher::where('code', $requestedVoucherCode)->lockForUpdate()->first();
+                    if (!$voucher) {
+                        throw new \RuntimeException("Kode voucher \"{$requestedVoucherCode}\" tidak ditemukan.");
+                    }
+                }
+
                 $orders = [];
 
                 foreach ($groups as $groupItems) {
@@ -140,7 +174,8 @@ class CheckoutController extends Controller
                     foreach ($groupItems as $item) {
                         $product = $lockedProducts[$item->product_id];
                         $variant = $item->variant_id ? ($lockedVariants[$item->variant_id] ?? null) : null;
-                        $unitPrice = (int) ($variant?->price ?? $product->price);
+                        $offer = $lockedOffers->get($product->id);
+                        $unitPrice = $offer ? (int) $offer->offered_price : (int) ($variant?->price ?? $product->price);
                         $groupSubtotal += $unitPrice * $item->quantity;
                         $groupQty += $item->quantity;
                     }
@@ -163,7 +198,22 @@ class CheckoutController extends Controller
                         originProvince: $groupPartner?->origin_province,
                     );
 
-                    $totalAmount = $groupSubtotal + $resolved['shipping_cost'] + $resolved['expedition_cost'];
+                    $groupShippingTotal = (int) $resolved['shipping_cost'] + (int) $resolved['expedition_cost'];
+                    $discountAmount = 0;
+                    $appliedCode = null;
+
+                    if ($voucher && !$voucherApplied) {
+                        $check = $voucher->validateFor($groupSubtotal, $groupShippingTotal);
+                        if (!$check['valid']) {
+                            throw new \RuntimeException($check['message']);
+                        }
+                        $discountAmount = (int) $check['discount'];
+                        $appliedCode = $voucher->code;
+                        $voucher->increment('used_count');
+                        $voucherApplied = true;
+                    }
+
+                    $totalAmount = max(0, $groupSubtotal + $groupShippingTotal - $discountAmount);
                     $orderNumber = 'INV/' . date('Ymd') . '/' . strtoupper(Str::random(6));
 
                     $order = Order::create([
@@ -171,6 +221,8 @@ class CheckoutController extends Controller
                         'order_number'       => $orderNumber,
                         'status'             => 'pending',
                         'total_amount'       => $totalAmount,
+                        'voucher_code'       => $appliedCode,
+                        'discount_amount'    => $discountAmount,
                         'recipient'          => $data['recipient'],
                         'phone'              => $data['phone'],
                         'address'            => $data['address'],
@@ -197,7 +249,13 @@ class CheckoutController extends Controller
                     foreach ($groupItems as $item) {
                         $product = $lockedProducts[$item->product_id];
                         $variant = $item->variant_id ? ($lockedVariants[$item->variant_id] ?? null) : null;
-                        $unitPrice = (int) ($variant?->price ?? $product->price);
+                        $offer = $lockedOffers->get($product->id);
+                        $unitPrice = $offer ? (int) $offer->offered_price : (int) ($variant?->price ?? $product->price);
+
+                        if ($offer && $offer->status === 'accepted') {
+                            $offer->update(['status' => 'used']);
+                            $offer->status = 'used';
+                        }
 
                         OrderItem::create([
                             'order_id'      => $order->id,
@@ -329,6 +387,43 @@ class CheckoutController extends Controller
             'partner_count' => $partnerCount,
             'quote'         => $quote,
         ]);
+    }
+
+    /**
+     * Validate a voucher code against current user's cart subtotal + shipping estimate.
+     */
+    public function applyVoucher(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code'          => ['required', 'string', 'max:40'],
+            'shipping_cost' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $voucher = Voucher::findByCode($data['code']);
+        if (!$voucher) {
+            return response()->json(['valid' => false, 'message' => 'Kode voucher tidak ditemukan.'], 404);
+        }
+
+        $userId = auth()->id();
+        $cartItems = Cart::with('product', 'variant')->where('user_id', $userId)->get();
+        $offers = ProductOffer::where('buyer_id', $userId)->where('status', 'accepted')->get()->keyBy('product_id');
+
+        $subtotal = (int) $cartItems->sum(function ($item) use ($offers) {
+            if (!$item->product) return 0;
+            $offer = $offers->get($item->product_id);
+            $unit = $offer ? (int) $offer->offered_price : (int) ($item->variant?->price ?? $item->product->price);
+            return $unit * $item->quantity;
+        });
+
+        $check = $voucher->validateFor($subtotal, (int) ($data['shipping_cost'] ?? 0));
+
+        return response()->json([
+            'valid'           => $check['valid'],
+            'code'            => $voucher->code,
+            'name'            => $voucher->name,
+            'discount_amount' => $check['discount'],
+            'message'         => $check['message'],
+        ], $check['valid'] ? 200 : 422);
     }
 
     public function checkZone(Request $request): JsonResponse

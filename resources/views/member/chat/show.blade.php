@@ -23,6 +23,58 @@
                 </div>
             </div>
 
+            {{-- Make-an-Offer (Nego Harga) Bar --}}
+            @if(($offers ?? collect())->isNotEmpty() || ($partnerProducts ?? collect())->isNotEmpty())
+                <div class="border-b border-border bg-canvas/80 px-4 py-3 text-xs">
+                    @if(($offers ?? collect())->isNotEmpty())
+                        <div class="mb-2 space-y-2">
+                            @foreach($offers->take(3) as $offer)
+                                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate font-bold text-ink">💰 {{ $offer->product->name ?? 'Produk' }}</p>
+                                        <p class="text-[11px] text-ink-muted">
+                                            Tawaran: <strong class="text-accent">Rp {{ number_format($offer->offered_price, 0, ',', '.') }}</strong>
+                                            <span class="line-through">Rp {{ number_format($offer->original_price, 0, ',', '.') }}</span>
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        @if($offer->status === 'accepted')
+                                            <form method="POST" action="{{ route('member.chat.offer.checkout', $offer) }}">
+                                                @csrf
+                                                <button type="submit" class="btn-sage py-1.5 text-[11px]">🛒 Checkout Harga Deal</button>
+                                            </form>
+                                        @else
+                                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase {{ $offer->status === 'pending' ? 'bg-amber-100 text-amber-800' : ($offer->status === 'used' ? 'bg-sage-tint text-sage' : 'bg-accent-tint text-accent') }}">
+                                                {{ $offer->status }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if(($partnerProducts ?? collect())->isNotEmpty())
+                        <details>
+                            <summary class="cursor-pointer font-bold text-accent">💰 Ajukan Nego Harga ke Penjual</summary>
+                            <form method="POST" action="{{ route('member.chat.offer', $conversation) }}" class="mt-2.5 flex flex-wrap items-end gap-2">
+                                @csrf
+                                <div class="min-w-[180px] flex-1">
+                                    <select name="product_id" required class="input-editorial py-1.5 text-xs">
+                                        <option value="">— Pilih Produk —</option>
+                                        @foreach($partnerProducts as $pp)
+                                            <option value="{{ $pp->id }}">{{ $pp->name }} (Rp {{ number_format($pp->price, 0, ',', '.') }})</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <input type="number" name="offered_price" min="1000" step="1000" required placeholder="Harga tawaran (Rp)" class="input-editorial w-40 py-1.5 text-xs">
+                                <button type="submit" class="btn-charcoal py-1.5 text-xs">Kirim Nego</button>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            @endif
+
             {{-- Messages Thread --}}
             <div id="chat-messages" class="flex-1 space-y-3 overflow-y-auto bg-canvas/60 p-4 sm:p-5">
                 @forelse($messages as $msg)

@@ -24,6 +24,8 @@ class AdminSidebarTest extends TestCase
             'admin.payouts.index',
             'admin.sales.report',
             'admin.treasury.index',
+            'admin.vouchers.index',
+            'admin.disputes.index',
             'admin.settings.edit',
             'admin.outfits.index',
             'admin.outfits.create',

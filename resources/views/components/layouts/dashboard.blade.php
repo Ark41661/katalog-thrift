@@ -44,6 +44,7 @@
                 ['key' => 'payouts',       'label' => 'Pencairan Dana',    'url' => route('admin.payouts.index')],
                 ['key' => 'sales',         'label' => 'Laporan Penjualan', 'url' => route('admin.sales.report')],
                 ['key' => 'treasury',      'label' => 'Treasury',          'url' => route('admin.treasury.index')],
+                ['key' => 'vouchers',      'label' => 'Voucher Promo',     'url' => route('admin.vouchers.index')],
             ],
             'Konten & Komunitas' => [
                 ['key' => 'outfits',       'label' => 'Outfit Kurasi',     'url' => route('admin.outfits.index')],
@@ -54,6 +55,7 @@
             ],
             'Sistem & Moderasi' => [
                 ['key' => 'analytics',     'label' => 'Analitik',          'url' => route('admin.analytics')],
+                ['key' => 'disputes',      'label' => 'Komplain & Retur',  'url' => route('admin.disputes.index')],
                 ['key' => 'reports',       'label' => 'Laporan Produk',    'url' => route('admin.reports.index')],
                 ['key' => 'web-reports',   'label' => 'Laporan Web',       'url' => route('admin.web-reports.index')],
                 ['key' => 'notifications', 'label' => 'Notifikasi',        'url' => route('admin.notifications')],

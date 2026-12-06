@@ -142,6 +142,7 @@ Route::middleware('member.auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::post('/checkout/quote', [CheckoutController::class, 'quote'])->name('checkout.quote');
+    Route::post('/checkout/apply-voucher', [CheckoutController::class, 'applyVoucher'])->name('checkout.apply-voucher');
     Route::post('/checkout/cek-zona', [CheckoutController::class, 'checkZone'])->name('checkout.check-zone');
     Route::post('/checkout/cari-lokasi', [CheckoutController::class, 'searchLocation'])->name('checkout.search-location');
     Route::post('/checkout/reverse-geocode', [CheckoutController::class, 'reverseGeocode'])->name('checkout.reverse-geocode');
@@ -154,6 +155,7 @@ Route::middleware('member.auth')->group(function () {
     Route::post('/orders/{order}/pay-midtrans', [\App\Http\Controllers\Payment\MidtransWebhookController::class, 'pay'])->name('orders.pay-midtrans');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/confirm-received', [OrderController::class, 'confirmReceived'])->name('orders.confirm-received');
+    Route::post('/orders/{order}/dispute', [OrderController::class, 'storeDispute'])->name('orders.dispute');
 
     // Review Helpfulness
     Route::post('/review/{review}/helpful', [\App\Http\Controllers\Member\ReviewHelpfulnessController::class, 'toggle'])->name('review.helpful');
@@ -163,6 +165,8 @@ Route::middleware('member.auth')->group(function () {
     Route::get('/chat/{conversation}', [\App\Http\Controllers\Member\ChatController::class, 'show'])->name('member.chat.show');
     Route::get('/chat/start/{partner}', [\App\Http\Controllers\Member\ChatController::class, 'start'])->name('member.chat.start');
     Route::post('/chat/{conversation}/send', [\App\Http\Controllers\Member\ChatController::class, 'send'])->name('member.chat.send');
+    Route::post('/chat/{conversation}/offer', [\App\Http\Controllers\Member\ChatController::class, 'makeOffer'])->name('member.chat.offer');
+    Route::post('/chat/offer/{offer}/checkout', [\App\Http\Controllers\Member\ChatController::class, 'checkoutOffer'])->name('member.chat.offer.checkout');
 });
 
 // ─── PARTNER AUTH ─────────────────────────────────────────────────────────────
@@ -224,6 +228,8 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::get('/chat', [\App\Http\Controllers\Partner\PartnerChatController::class, 'index'])->name('chat.index');
         Route::get('/chat/{conversation}', [\App\Http\Controllers\Partner\PartnerChatController::class, 'show'])->name('chat.show');
         Route::post('/chat/{conversation}/send', [\App\Http\Controllers\Partner\PartnerChatController::class, 'send'])->name('chat.send');
+        Route::put('/chat/offer/{offer}/accept', [\App\Http\Controllers\Partner\PartnerChatController::class, 'acceptOffer'])->name('chat.offer.accept');
+        Route::put('/chat/offer/{offer}/reject', [\App\Http\Controllers\Partner\PartnerChatController::class, 'rejectOffer'])->name('chat.offer.reject');
 
         // Sales Report + Export + Receipt
         Route::get('/laporan-penjualan', [\App\Http\Controllers\Partner\PartnerSalesController::class, 'index'])->name('sales.index');
@@ -303,6 +309,16 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         // Store Settings
         Route::get('/pengaturan', [\App\Http\Controllers\Admin\AdminSettingController::class, 'edit'])->name('admin.settings.edit');
         Route::put('/pengaturan', [\App\Http\Controllers\Admin\AdminSettingController::class, 'update'])->name('admin.settings.update');
+
+        // Voucher Promo
+        Route::get('/voucher', [\App\Http\Controllers\Admin\AdminVoucherController::class, 'index'])->name('admin.vouchers.index');
+        Route::post('/voucher', [\App\Http\Controllers\Admin\AdminVoucherController::class, 'store'])->name('admin.vouchers.store');
+        Route::put('/voucher/{voucher}/toggle', [\App\Http\Controllers\Admin\AdminVoucherController::class, 'toggle'])->name('admin.vouchers.toggle');
+        Route::delete('/voucher/{voucher}', [\App\Http\Controllers\Admin\AdminVoucherController::class, 'destroy'])->name('admin.vouchers.destroy');
+
+        // Komplain & Retur (Disputes)
+        Route::get('/komplain', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'index'])->name('admin.disputes.index');
+        Route::put('/komplain/{dispute}/resolve', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'resolve'])->name('admin.disputes.resolve');
 
         // Badges Management
         Route::get('/badges', [AdminBadgeController::class, 'index'])->name('admin.badges');

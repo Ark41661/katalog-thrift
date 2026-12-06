@@ -20,10 +20,12 @@ class Order extends Model
         'cancelled_at', 'cancel_reason',
         'payment_gateway', 'payment_snap_token', 'payment_redirect_url',
         'payment_transaction_id', 'payment_gateway_status',
+        'voucher_code', 'discount_amount',
     ];
 
     protected $casts = [
         'total_amount'              => 'integer',
+        'discount_amount'           => 'integer',
         'shipping_cost'             => 'integer',
         'distance_km'               => 'integer',
         'cod_enabled'               => 'boolean',
@@ -45,6 +47,11 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function dispute()
+    {
+        return $this->hasOne(OrderDispute::class)->latestOfMany();
     }
 
     public function scopeForUser($query, $userId)

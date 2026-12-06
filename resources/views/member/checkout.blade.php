@@ -63,6 +63,7 @@
             <input type="hidden" name="delivery_lng" id="f-lng" value="{{ old('delivery_lng') }}">
             <input type="hidden" name="expedition_courier" id="f-exp-courier" value="{{ old('expedition_courier') }}">
             <input type="hidden" name="expedition_service" id="f-exp-service" value="{{ old('expedition_service') }}">
+            <input type="hidden" name="voucher_code" id="f-voucher-code" value="{{ old('voucher_code') }}">
 
             {{-- LEFT COLUMN: STEPS --}}
             <div class="space-y-6">
@@ -337,7 +338,8 @@
                                 @foreach($items as $item)
                                     @php
                                         $p = $item->product;
-                                        $unitPrice = (int) ($item->variant?->price ?? $p->price);
+                                        $dealOffer = ($acceptedOffers ?? collect())->get($p->id);
+                                        $unitPrice = $dealOffer ? (int) $dealOffer->offered_price : (int) ($item->variant?->price ?? $p->price);
                                     @endphp
                                     <div class="flex items-start gap-3">
                                         <img
@@ -349,7 +351,10 @@
                                         >
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-xs font-bold text-ink">{{ $p->name }}</p>
-                                            <p class="mt-0.5 text-[11px] text-ink-muted">{{ $item->variant?->size ?? $p->size }} × {{ $item->quantity }}</p>
+                                            <p class="mt-0.5 text-[11px] text-ink-muted">
+                                                {{ $item->variant?->size ?? $p->size }} × {{ $item->quantity }}
+                                                @if($dealOffer) <span class="rounded bg-sage-tint px-1.5 py-0.5 text-[10px] font-bold text-sage">Harga Nego</span> @endif
+                                            </p>
                                             <p class="mt-1 text-xs font-extrabold text-accent tabular-nums">Rp {{ number_format($unitPrice * $item->quantity, 0, ',', '.') }}</p>
                                         </div>
                                     </div>
@@ -358,7 +363,17 @@
                         @endforeach
                     </div>
 
-                    <div class="mt-5 space-y-2 border-t border-border pt-4 text-xs">
+                    {{-- Kode Promo / Voucher --}}
+                    <div class="mt-5 border-t border-border pt-4">
+                        <label for="voucher-input" class="mb-1.5 block text-[11px] font-bold tracking-wider text-ink-muted uppercase">🎟 Kode Promo / Voucher</label>
+                        <div class="flex gap-2">
+                            <input id="voucher-input" type="text" value="{{ old('voucher_code') }}" placeholder="Masukkan kode promo" class="input-editorial flex-1 py-2 font-mono text-xs uppercase">
+                            <button type="button" onclick="applyVoucherCode()" class="btn-charcoal py-2 text-xs">Pakai</button>
+                        </div>
+                        <p id="voucher-feedback" class="mt-1.5 hidden text-[11px] font-semibold"></p>
+                    </div>
+
+                    <div class="mt-4 space-y-2 border-t border-border pt-4 text-xs">
                         <div class="flex justify-between text-ink-muted">
                             <span>Subtotal ({{ $cartItems->sum('quantity') }} item)</span>
                             <span class="font-semibold text-ink tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
@@ -366,6 +381,10 @@
                         <div class="flex justify-between text-ink-muted">
                             <span id="summary-ship-label">Ongkos Kirim</span>
                             <span id="d-ship-total" class="font-semibold text-ink tabular-nums">Rp 0</span>
+                        </div>
+                        <div id="voucher-discount-row" class="hidden justify-between text-sage">
+                            <span>Diskon Voucher</span>
+                            <span id="d-discount" class="font-bold tabular-nums">-Rp 0</span>
                         </div>
                         @if($partnerCount > 1)
                             <p class="text-[11px] text-ink-muted">* Estimasi untuk {{ $partnerCount }} paket toko terpisah.</p>
@@ -410,6 +429,49 @@
             let sgTimeout = null;
             let currentQuote = null;
             let selectedExpCost = 0;
+            let voucherDiscount = 0;
+
+            async function applyVoucherCode() {
+                const input = document.getElementById('voucher-input');
+                const fb = document.getElementById('voucher-feedback');
+                const code = (input?.value || '').trim().toUpperCase();
+                if (!code) {
+                    voucherDiscount = 0;
+                    document.getElementById('f-voucher-code').value = '';
+                    fb.classList.add('hidden');
+                    calcTotal();
+                    return;
+                }
+
+                const isToko = document.querySelector('#l-toko input').checked && currentQuote?.toko_available;
+                const shipCost = isToko ? (currentQuote?.toko_shipping?.cost || 0) : (selectedExpCost || 0);
+
+                try {
+                    const r = await fetch('{{ route("checkout.apply-voucher") }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ code, shipping_cost: shipCost }),
+                    });
+                    const d = await r.json();
+                    fb.classList.remove('hidden', 'text-sage', 'text-accent');
+                    if (d.valid) {
+                        voucherDiscount = parseInt(d.discount_amount || 0, 10);
+                        document.getElementById('f-voucher-code').value = d.code;
+                        fb.classList.add('text-sage');
+                        fb.textContent = '✓ ' + d.message + ' (-' + fmt(voucherDiscount) + ')';
+                    } else {
+                        voucherDiscount = 0;
+                        document.getElementById('f-voucher-code').value = '';
+                        fb.classList.add('text-accent');
+                        fb.textContent = '✕ ' + (d.message || 'Voucher tidak valid.');
+                    }
+                    calcTotal();
+                } catch (e) {
+                    fb.classList.remove('hidden');
+                    fb.classList.add('text-accent');
+                    fb.textContent = 'Gagal memvalidasi voucher.';
+                }
+            }
 
             function fmt(n) {
                 return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
@@ -868,7 +930,15 @@
                     ? (currentQuote?.toko_shipping?.cost || 0)
                     : (selectedExpCost || 0);
                 const totalShip = unitShip * partnerCount;
-                const grandTotal = subtotal + totalShip;
+                const grandTotal = Math.max(0, subtotal + totalShip - voucherDiscount);
+
+                const discRow = document.getElementById('voucher-discount-row');
+                if (discRow) {
+                    discRow.classList.toggle('hidden', voucherDiscount <= 0);
+                    discRow.classList.toggle('flex', voucherDiscount > 0);
+                }
+                const discEl = document.getElementById('d-discount');
+                if (discEl) discEl.textContent = '-' + fmt(voucherDiscount);
 
                 document.getElementById('summary-ship-label').textContent = isToko
                     ? (partnerCount > 1 ? `Ongkir Kurir Toko (×${partnerCount} toko)` : 'Ongkir Kurir Toko')
