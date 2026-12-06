@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Hybrid AI Engine for ThriftHub (Tahap 1):
- * - Uses Google Gemini 2.0 Flash when GEMINI_API_KEY is configured.
- * - Seamlessly falls back to a deterministic Smart Local Engine when offline / unconfigured
+ * Hybrid AI Engine for ThriftHub (Tahap 1 & 2):
+ * - Uses Google Gemini Vision / Text (default: gemini-3.5-flash-lite with automatic fallback)
+ *   when GEMINI_API_KEY is configured.
+ * - Seamlessly falls back to a deterministic Pixel CV & Smart Local Engine when offline / unconfigured
  *   so live demos and storefront interactions never fail.
  */
 class ThriftAiService
@@ -44,12 +45,11 @@ class ThriftAiService
     private function callGeminiVisionListing(UploadedFile $image): ?array
     {
         try {
-            $bytes = file_get_contents($image->getRealPath());
-            if ($bytes === false) {
+            [$bytes, $mime] = $this->prepareImageForVision($image);
+            if ($bytes === null) {
                 return null;
             }
 
-            $mime = $image->getMimeType() ?: 'image/jpeg';
             $allowedTypes = implode(', ', array_keys(config('catalog.product_types', ['hoodie' => []])));
             $prompt = <<<PROMPT
 Kamu adalah asisten kurator fashion thrift Indonesia di platform ThriftHub.
@@ -724,6 +724,9 @@ PROMPT;
             ];
         }
 
+        // Pre-warm uncached external product thumbnails in parallel over IPv4 so pixel CV is fast
+        $this->warmProductVisualFingerprints($catalog);
+
         $targetType  = strtolower((string) ($visionAttrs['product_type'] ?? ''));
         $targetColor = strtolower((string) ($visionAttrs['color'] ?? $queryColor));
         $targetStyle = strtolower((string) ($visionAttrs['style_type'] ?? ''));
@@ -951,7 +954,10 @@ PROMPT;
         }
 
         try {
-            $resp = Http::timeout(4)->get($raw);
+            $fetchUrl = $this->optimizeExternalThumbUrl($raw);
+            $resp = Http::withOptions($this->curlIpv4Options())
+                ->timeout(6)
+                ->get($fetchUrl);
             if ($resp->successful() && strlen($resp->body()) > 100) {
                 $fp = $this->extractVisualFingerprintFromBytes($resp->body());
                 if ($fp !== null) {
@@ -964,6 +970,135 @@ PROMPT;
         }
 
         return null;
+    }
+
+    /**
+     * Fetch uncached external catalog thumbnails concurrently over IPv4 so cold-cache Visual Search stays snappy.
+     */
+    private function warmProductVisualFingerprints($catalog): void
+    {
+        if (!extension_loaded('gd') || app()->runningUnitTests()) {
+            return;
+        }
+
+        $pending = [];
+        foreach ($catalog as $product) {
+            if ($product->image_path) {
+                if (file_exists(storage_path('app/public/' . ltrim($product->image_path, '/')))
+                    || file_exists(public_path(ltrim($product->image_path, '/')))) {
+                    continue;
+                }
+            }
+
+            $raw = (string) ($product->image ?? '');
+            if (!str_starts_with($raw, 'http')) {
+                continue;
+            }
+
+            $cacheKey = 'visual_fp_v1_url_' . md5($raw);
+            if (is_array(Cache::get($cacheKey))) {
+                continue;
+            }
+
+            $pending[$cacheKey] = $this->optimizeExternalThumbUrl($raw);
+        }
+
+        if (empty($pending)) {
+            return;
+        }
+
+        try {
+            $opts = $this->curlIpv4Options();
+            $responses = Http::pool(function ($pool) use ($pending, $opts) {
+                foreach ($pending as $cacheKey => $url) {
+                    $pool->as($cacheKey)->withOptions($opts)->timeout(6)->get($url);
+                }
+            });
+
+            foreach ($responses as $cacheKey => $resp) {
+                if ($resp instanceof \Illuminate\Http\Client\Response && $resp->successful() && strlen($resp->body()) > 100) {
+                    $fp = $this->extractVisualFingerprintFromBytes($resp->body());
+                    if ($fp !== null) {
+                        Cache::put($cacheKey, $fp, 86400);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::debug('Parallel thumbnail warm skipped', ['error' => $e->getMessage()]);
+        }
+    }
+
+    private function optimizeExternalThumbUrl(string $url): string
+    {
+        if (str_contains($url, 'images.unsplash.com')) {
+            if (preg_match('/([?&])w=\d+/', $url)) {
+                $url = (string) preg_replace('/([?&])w=\d+/', '$1w=256', $url);
+            } else {
+                $url .= (str_contains($url, '?') ? '&' : '?') . 'w=256';
+            }
+            if (preg_match('/([?&])q=\d+/', $url)) {
+                $url = (string) preg_replace('/([?&])q=\d+/', '$1q=60', $url);
+            }
+        }
+
+        return $url;
+    }
+
+    /**
+     * Downscale large photos to max 768px JPEG before sending to Gemini Vision for fast responses.
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function prepareImageForVision(UploadedFile $image): array
+    {
+        $bytes = @file_get_contents($image->getRealPath());
+        $mime = $image->getMimeType() ?: 'image/jpeg';
+        if ($bytes === false || $bytes === '') {
+            return [null, $mime];
+        }
+
+        if (!extension_loaded('gd')) {
+            return [$bytes, $mime];
+        }
+
+        $src = @imagecreatefromstring($bytes);
+        if (!$src) {
+            return [$bytes, $mime];
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $maxSide = 768;
+
+        if ($w > $maxSide || $h > $maxSide) {
+            $scale = min($maxSide / max(1, $w), $maxSide / max(1, $h));
+            $nw = max(1, (int) round($w * $scale));
+            $nh = max(1, (int) round($h * $scale));
+            $dst = imagecreatetruecolor($nw, $nh);
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            imagedestroy($src);
+            $src = $dst;
+        }
+
+        ob_start();
+        imagejpeg($src, null, 82);
+        $jpeg = ob_get_clean();
+        imagedestroy($src);
+
+        if (is_string($jpeg) && strlen($jpeg) > 100 && strlen($jpeg) < strlen($bytes)) {
+            return [$jpeg, 'image/jpeg'];
+        }
+
+        return [$bytes, $mime];
+    }
+
+    private function curlIpv4Options(): array
+    {
+        if (defined('CURLOPT_IPRESOLVE') && defined('CURL_IPRESOLVE_V4')) {
+            return ['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]];
+        }
+
+        return [];
     }
 
     /**
@@ -1260,25 +1395,71 @@ PROMPT;
 
     private function postGemini(array $payload): ?array
     {
-        $apiKey = (string) config('services.gemini.api_key');
-        $model = (string) config('services.gemini.model', 'gemini-3.6-flash');
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($apiKey);
-
-        $response = Http::timeout(15)->post($url, $payload);
-        if (!$response->successful()) {
-            Log::warning('Gemini API HTTP error', ['status' => $response->status()]);
+        $apiKey = trim((string) config('services.gemini.api_key'));
+        if ($apiKey === '') {
             return null;
         }
 
-        $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
-        if (!is_string($text) || trim($text) === '') {
-            return null;
+        $configured = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        $candidates = array_values(array_unique(array_filter([
+            $configured,
+            'gemini-3.5-flash-lite',
+            'gemini-3.8-flash',
+            'gemini-flash-lite-latest',
+        ])));
+
+        $isUnitTest = app()->runningUnitTests();
+        $opts = $this->curlIpv4Options();
+
+        foreach ($candidates as $index => $model) {
+            $cooldownKey = 'gemini_model_cooldown_' . md5($model);
+            if (!$isUnitTest && Cache::has($cooldownKey)) {
+                continue;
+            }
+
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
+            $hasFallbackLeft = $index < (count($candidates) - 1);
+            $timeout = ($model === 'gemini-3.5-flash-lite' || !$hasFallbackLeft) ? 18 : 10;
+
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $apiKey])
+                    ->withOptions($opts)
+                    ->timeout($timeout)
+                    ->post($url, $payload);
+
+                if (!$response->successful()) {
+                    $status = $response->status();
+                    Log::warning('Gemini API HTTP error', ['model' => $model, 'status' => $status]);
+                    if (!$isUnitTest && in_array($status, [404, 429, 503], true)) {
+                        Cache::put($cooldownKey, true, 1800);
+                    }
+                    // Invalid key (400/401/403) won't succeed on another model either
+                    if (in_array($status, [400, 401, 403], true)) {
+                        return null;
+                    }
+                    continue;
+                }
+
+                $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+                if (!is_string($text) || trim($text) === '') {
+                    continue;
+                }
+
+                // Strip accidental markdown fences
+                $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text));
+                $decoded = json_decode($clean, true);
+
+                if (is_array($decoded)) {
+                    return $decoded;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini API request exception', ['model' => $model, 'error' => $e->getMessage()]);
+                if (!$isUnitTest) {
+                    Cache::put($cooldownKey, true, 1800);
+                }
+            }
         }
 
-        // Strip accidental markdown fences
-        $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text));
-        $decoded = json_decode($clean, true);
-
-        return is_array($decoded) ? $decoded : null;
+        return null;
     }
 }
