@@ -64,16 +64,13 @@
                     data-drawer-open="public-mobile-drawer"
                     aria-label="Buka menu navigasi"
                     aria-controls="public-mobile-drawer"
-                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted lg:hidden"
+                    class="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-xs font-bold text-ink transition-colors hover:bg-surface-muted lg:hidden"
                 >
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
+                    Menu
                 </button>
 
-                <a href="{{ route('landing') }}" class="flex items-center gap-2 text-base font-extrabold tracking-[0.16em] text-ink uppercase sm:text-lg">
-                    <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true"></span>
-                    <span>{{ $brandName }}</span>
+                <a href="{{ route('landing') }}" class="text-base font-extrabold tracking-[0.16em] text-ink uppercase sm:text-lg">
+                    {{ $brandName }}
                 </a>
             </div>
 
@@ -106,57 +103,43 @@
                 </details>
             </nav>
 
-            {{-- Right Actions --}}
+            {{-- Right Actions (Clean Text-Only) --}}
             <div class="flex items-center gap-1.5 sm:gap-2">
                 <a
                     href="{{ route('search.index') }}"
-                    aria-label="Cari produk"
-                    title="Cari produk"
-                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-transparent text-ink-muted transition-colors hover:border-border hover:bg-surface-muted hover:text-ink"
+                    class="inline-flex min-h-[38px] items-center rounded-lg px-2.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink sm:text-sm"
                 >
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z" />
-                    </svg>
+                    Cari
                 </a>
 
                 @if($memberUser)
-                    <a href="{{ route('cart.index') }}" aria-label="Keranjang belanja" title="Keranjang" class="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
-                        </svg>
+                    <a href="{{ route('cart.index') }}" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted sm:text-sm">
+                        <span>Keranjang</span>
                         @if($cartBadgeCount > 0)
-                            <span data-cart-badge class="absolute -top-1.5 -right-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
+                            <span data-cart-badge class="inline-flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
                                 {{ $cartBadgeCount > 99 ? '99+' : $cartBadgeCount }}
                             </span>
                         @endif
                     </a>
-                    <a href="{{ route('wishlist.index') }}" aria-label="Wishlist" title="Wishlist" class="hidden h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted sm:inline-flex">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                    </a>
-                    <a href="{{ route('member.notifications') }}" aria-label="Notifikasi" title="Notifikasi" class="relative hidden h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:inline-flex">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
+                    <a href="{{ route('member.notifications') }}" class="hidden min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink md:inline-flex sm:text-sm">
+                        <span>Notifikasi</span>
                         @if($unreadNotifCount > 0)
-                            <span data-notif-badge class="absolute -top-1.5 -right-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
+                            <span data-notif-badge class="inline-flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white tabular-nums">
                                 {{ $unreadNotifCount > 99 ? '99+' : $unreadNotifCount }}
                             </span>
                         @endif
                     </a>
-                    {{-- Minimalist Collapsible Account Dropdown --}}
+                    {{-- Minimalist Collapsible Account Dropdown (Text-Only) --}}
                     <details class="relative hidden sm:block" data-public-dropdown>
-                        <summary class="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
-                            <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">{{ strtoupper(mb_substr($memberUser->name ?? 'M', 0, 1)) }}</span>
+                        <summary class="flex min-h-[38px] cursor-pointer list-none items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted sm:text-sm">
                             <span class="max-w-[96px] truncate">{{ $memberUser->name }}</span>
                             <span class="text-[10px] text-ink-muted">▾</span>
                         </summary>
                         <div class="absolute right-0 z-50 mt-1.5 w-48 rounded-xl border border-border bg-surface p-1.5 text-xs font-semibold shadow-xl">
-                            <a href="{{ route('member.profile') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">👤 Profil & Alamat</a>
-                            <a href="{{ route('orders.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">📦 Pesanan Saya</a>
-                            <a href="{{ route('wishlist.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">♡ Wishlist & Outfit</a>
-                            <a href="{{ route('member.chat.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">💬 Chat Toko</a>
+                            <a href="{{ route('member.profile') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">Profil & Alamat</a>
+                            <a href="{{ route('orders.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">Pesanan Saya</a>
+                            <a href="{{ route('wishlist.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">Wishlist & Outfit</a>
+                            <a href="{{ route('member.chat.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">Chat Toko</a>
                             <div class="my-1 border-t border-border"></div>
                             <form method="POST" action="{{ route('member.logout') }}">
                                 @csrf
@@ -165,10 +148,10 @@
                         </div>
                     </details>
                 @else
-                    <a href="{{ route('member.login') }}" class="inline-flex min-h-[44px] items-center rounded-lg border border-border-strong bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
+                    <a href="{{ route('member.login') }}" class="inline-flex min-h-[38px] items-center rounded-lg border border-border-strong bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
                         Masuk
                     </a>
-                    <a href="{{ route('member.register') }}" class="hidden min-h-[44px] items-center rounded-lg bg-charcoal px-4 text-sm font-semibold text-white transition-colors hover:bg-charcoal-soft sm:inline-flex">
+                    <a href="{{ route('member.register') }}" class="hidden min-h-[38px] items-center rounded-lg bg-charcoal px-4 text-sm font-semibold text-white transition-colors hover:bg-charcoal-soft sm:inline-flex">
                         Daftar
                     </a>
                 @endif

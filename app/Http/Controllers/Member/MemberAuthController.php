@@ -9,10 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class MemberAuthController extends Controller
 {
@@ -65,38 +67,138 @@ class MemberAuthController extends Controller
     }
 
     // ─── GOOGLE OAUTH ───────────────────────────────────────────────────────
-    public function redirectToGoogle(): RedirectResponse
+    private function isGoogleConfigured(): bool
     {
-        return Socialite::driver('google')->redirect();
+        return filled(config('services.google.client_id'))
+            && filled(config('services.google.client_secret'));
     }
 
-    public function handleGoogleCallback(): RedirectResponse
+    private function resolveGoogleRedirectUri(Request $request): string
     {
-        try {
-            $googleUser = Socialite::driver('google')->user();
-        } catch (\Exception $e) {
-            return redirect()->route('member.login')
-                ->withErrors(['email' => 'Gagal login dengan Google. Silakan coba lagi.']);
+        $configured = trim((string) config('services.google.redirect'));
+        $requestHost = strtolower($request->getHost());
+        $localHosts = ['localhost', '127.0.0.1'];
+        $scheme = in_array($requestHost, $localHosts, true) ? $request->getScheme() : 'https';
+        $dynamicCallback = $scheme . '://' . $request->getHttpHost() . '/auth/google/callback';
+
+        if ($configured === '' || str_starts_with($configured, '/')) {
+            return $scheme . '://' . $request->getHttpHost() . '/' . ltrim($configured ?: 'auth/google/callback', '/');
         }
 
-        $user = User::firstOrCreate(
-            ['email' => $googleUser->getEmail()],
-            [
-                'name'      => $googleUser->getName() ?? $googleUser->getNickname() ?? explode('@', $googleUser->getEmail())[0],
-                'google_id' => $googleUser->getId(),
-                'role'      => 'member',
-                'avatar'    => $googleUser->getAvatar(),
-            ]
-        );
+        $configuredHost = strtolower((string) parse_url($configured, PHP_URL_HOST));
 
-        if (! $user->google_id) {
-            $user->update(['google_id' => $googleUser->getId()]);
+        // Prevent stale local redirect URI from breaking production hosting
+        if (in_array($configuredHost, $localHosts, true) && ! in_array($requestHost, $localHosts, true)) {
+            return $dynamicCallback;
+        }
+
+        return $configured;
+    }
+
+    public function redirectToGoogle(Request $request): RedirectResponse
+    {
+        if (! $this->isGoogleConfigured()) {
+            return redirect()->route('member.login')
+                ->withErrors(['email' => 'Login Google belum dikonfigurasi di server ini. Silakan masuk dengan email & password.']);
+        }
+
+        return Socialite::driver('google')
+            ->redirectUrl($this->resolveGoogleRedirectUri($request))
+            ->redirect();
+    }
+
+    public function handleGoogleCallback(Request $request): RedirectResponse
+    {
+        if (! $this->isGoogleConfigured()) {
+            return redirect()->route('member.login')
+                ->withErrors(['email' => 'Login Google belum dikonfigurasi di server ini.']);
+        }
+
+        if ($request->filled('error')) {
+            return redirect()->route('member.login')
+                ->withErrors(['email' => 'Login dengan Google dibatalkan.']);
+        }
+
+        if (! $request->filled('code')) {
+            return redirect()->route('member.login')
+                ->withErrors(['email' => 'Kode autentikasi Google tidak ditemukan. Silakan coba lagi.']);
+        }
+
+        $redirectUri = $this->resolveGoogleRedirectUri($request);
+
+        try {
+            try {
+                $googleUser = Socialite::driver('google')
+                    ->redirectUrl($redirectUri)
+                    ->user();
+            } catch (InvalidStateException $e) {
+                Log::warning('Google OAuth InvalidStateException — retrying stateless', [
+                    'redirect_uri' => $redirectUri,
+                    'host'         => $request->getHost(),
+                ]);
+
+                $googleUser = Socialite::driver('google')
+                    ->redirectUrl($redirectUri)
+                    ->stateless()
+                    ->user();
+            }
+        } catch (\Throwable $e) {
+            Log::error('Google OAuth callback error', [
+                'message'      => $e->getMessage(),
+                'redirect_uri' => $redirectUri,
+            ]);
+
+            $raw = strtolower($e->getMessage());
+            $friendly = match (true) {
+                str_contains($raw, 'redirect_uri_mismatch') => 'Google Redirect URI tidak cocok (' . $redirectUri . '). Daftarkan URL ini di Google Cloud Console.',
+                str_contains($raw, 'invalid_client'), str_contains($raw, 'unauthorized_client') => 'Konfigurasi Google Client ID atau Secret tidak valid.',
+                str_contains($raw, 'curl error 60'), str_contains($raw, 'ssl certificate') => 'Gagal verifikasi SSL ke server Google.',
+                default => 'Gagal login dengan Google. Silakan coba lagi atau masuk dengan email & password.',
+            };
+
+            return redirect()->route('member.login')->withErrors(['email' => $friendly]);
+        }
+
+        $email = $googleUser->getEmail();
+        if (! $email) {
+            return redirect()->route('member.login')
+                ->withErrors(['email' => 'Akun Google tidak menyertakan alamat email.']);
+        }
+
+        $googleId = (string) $googleUser->getId();
+        $avatar = $googleUser->getAvatar();
+        $safeAvatar = is_string($avatar) && $avatar !== '' ? Str::limit($avatar, 255, '') : null;
+
+        $user = User::where('google_id', $googleId)->first()
+            ?? User::where('email', $email)->first();
+
+        if (! $user) {
+            $user = User::create([
+                'name'              => $googleUser->getName() ?: $googleUser->getNickname() ?: explode('@', $email)[0],
+                'email'             => $email,
+                'password'          => Hash::make(Str::random(32)),
+                'google_id'         => $googleId,
+                'role'              => 'member',
+                'avatar'            => $safeAvatar,
+                'email_verified_at' => now(),
+            ]);
+        } else {
+            $updates = [];
+            if (! $user->google_id && $googleId !== '') {
+                $updates['google_id'] = $googleId;
+            }
+            if (! $user->avatar && $safeAvatar) {
+                $updates['avatar'] = $safeAvatar;
+            }
+            if ($updates !== []) {
+                $user->update($updates);
+            }
         }
 
         Auth::login($user, true);
-        session()->regenerate();
+        $request->session()->regenerate();
 
-        return redirect()->route('catalog.index')->with('success', 'Selamat datang, ' . $user->name . '!');
+        return redirect()->intended(route('catalog.index'))->with('success', 'Selamat datang, ' . $user->name . '!');
     }
 
     public function logout(Request $request): RedirectResponse

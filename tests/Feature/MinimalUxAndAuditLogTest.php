@@ -8,6 +8,10 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Mockery;
 use Tests\TestCase;
 
 class MinimalUxAndAuditLogTest extends TestCase
@@ -84,13 +88,78 @@ class MinimalUxAndAuditLogTest extends TestCase
             ->assertOk()
             ->assertSee('data-sidebar-collapse', false)
             ->assertSee('data-nav-group="admin_utama"', false)
-            ->assertSee('data-nav-group="admin_keuangan"', false);
+            ->assertSee('data-nav-group="admin_keuangan"', false)
+            ->assertDontSee('📊')
+            ->assertDontSee('⚙️')
+            ->assertDontSee('📜');
 
         $this->actingAs($partnerUser, 'partner')
             ->get(route('partner.dashboard'))
             ->assertOk()
             ->assertSee('data-sidebar-collapse', false)
-            ->assertSee('data-nav-group="partner_utama"', false);
+            ->assertSee('data-nav-group="partner_utama"', false)
+            ->assertDontSee('📊')
+            ->assertDontSee('💸');
+    }
+
+    public function test_google_oauth_handles_missing_config_cancel_and_stateless_callback(): void
+    {
+        // 1. Missing credentials -> graceful redirect with friendly error
+        config()->set('services.google.client_id', '');
+        config()->set('services.google.client_secret', '');
+
+        $this->get(route('google.redirect'))
+            ->assertRedirect(route('member.login'))
+            ->assertSessionHasErrors('email');
+
+        // 2. Configured credentials + user cancels on Google screen
+        config()->set('services.google.client_id', 'test-client-id');
+        config()->set('services.google.client_secret', 'test-client-secret');
+        config()->set('services.google.redirect', 'http://127.0.0.1:8000/auth/google/callback');
+
+        $this->get(route('google.callback', ['error' => 'access_denied']))
+            ->assertRedirect(route('member.login'))
+            ->assertSessionHasErrors('email');
+
+        // 3. Stale local redirect URI auto-switches to live production host on redirect
+        $prodRedirect = $this->get('https://thrifthub.alwaysdata.net/auth/google/redirect');
+        $prodRedirect->assertRedirect();
+        $this->assertStringContainsString(
+            urlencode('https://thrifthub.alwaysdata.net/auth/google/callback'),
+            (string) $prodRedirect->headers->get('Location')
+        );
+
+        // 4. InvalidStateException falls back to stateless() and logs user in cleanly
+        $socialUser = Mockery::mock(SocialiteUser::class);
+        $socialUser->shouldReceive('getId')->andReturn('google-uid-999');
+        $socialUser->shouldReceive('getEmail')->andReturn('oauth.member@example.com');
+        $socialUser->shouldReceive('getName')->andReturn('OAuth Member');
+        $socialUser->shouldReceive('getNickname')->andReturn(null);
+        $socialUser->shouldReceive('getAvatar')->andReturn('https://lh3.googleusercontent.com/a/avatar-example');
+
+        $statefulDriver = Mockery::mock();
+        $statefulDriver->shouldReceive('redirectUrl')->andReturnSelf();
+        $statefulDriver->shouldReceive('user')->andThrow(new InvalidStateException());
+
+        $statelessDriver = Mockery::mock();
+        $statelessDriver->shouldReceive('redirectUrl')->andReturnSelf();
+        $statelessDriver->shouldReceive('stateless')->andReturnSelf();
+        $statelessDriver->shouldReceive('user')->andReturn($socialUser);
+
+        Socialite::shouldReceive('driver')
+            ->with('google')
+            ->twice()
+            ->andReturn($statefulDriver, $statelessDriver);
+
+        $this->get(route('google.callback', ['code' => 'mock-auth-code']))
+            ->assertRedirect(route('catalog.index'));
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', [
+            'email'     => 'oauth.member@example.com',
+            'google_id' => 'google-uid-999',
+            'role'      => 'member',
+        ]);
     }
 
     public function test_admin_access_logs_record_activity_and_render_minimalist_detail_button(): void

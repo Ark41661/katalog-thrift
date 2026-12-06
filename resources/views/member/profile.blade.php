@@ -45,12 +45,12 @@
                     <nav aria-label="Menu profil" class="space-y-1">
                         @php
                             $tabs = [
-                                'profile'   => ['label' => '👤 Informasi Akun',  'count' => null],
-                                'addresses' => ['label' => '📍 Buku Alamat',      'count' => $addresses->count()],
-                                'orders'    => ['label' => '📦 Pesanan Terbaru',  'count' => $recentOrders->count()],
-                                'following' => ['label' => '🏪 Toko Diikuti',     'count' => $followedPartners->count()],
-                                'quests'    => ['label' => '🏆 Misi & Badges',    'count' => $badges->count()],
-                                'activity'  => ['label' => '⚡ Riwayat Poin',     'count' => null],
+                                'profile'   => ['label' => 'Informasi Akun',  'count' => null],
+                                'addresses' => ['label' => 'Buku Alamat',     'count' => $addresses->count()],
+                                'orders'    => ['label' => 'Pesanan Terbaru', 'count' => $recentOrders->count()],
+                                'following' => ['label' => 'Toko Diikuti',    'count' => $followedPartners->count()],
+                                'quests'    => ['label' => 'Misi & Badges',   'count' => $badges->count()],
+                                'activity'  => ['label' => 'Riwayat Poin',    'count' => null],
                             ];
                         @endphp
                         @foreach($tabs as $key => $meta)
@@ -405,7 +405,7 @@
             }
 
             function editAddress(addr) {
-                document.getElementById('addr-form-title').textContent = '✏️ Edit Alamat: ' + addr.label;
+                document.getElementById('addr-form-title').textContent = 'Edit Alamat: ' + addr.label;
                 document.getElementById('addr-cancel-edit').classList.remove('hidden');
                 document.getElementById('addr-form').action = updateUrlTemplate.replace('__ID__', addr.id);
                 document.getElementById('addr-method').value = 'PUT';
