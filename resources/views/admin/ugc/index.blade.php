@@ -33,21 +33,30 @@
                             @endif
                         </div>
 
+                        <div id="ai-ugc-box-{{ $photo->id }}" class="mt-2.5 hidden rounded-lg border border-border bg-canvas p-2.5 text-[11px]"></div>
+
                         <div class="mt-auto flex flex-wrap gap-1.5 pt-3">
+                            <button
+                                type="button"
+                                onclick="checkUgcWithAi({{ $photo->id }}, '{{ route('admin.ugc.ai-check', $photo) }}')"
+                                class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted"
+                            >
+                                Cek AI
+                            </button>
                             @if($photo->status === 'pending')
                                 <form method="POST" action="{{ route('admin.ugc.approve', $photo) }}">
                                     @csrf @method('PUT')
-                                    <button type="submit" class="btn-editorial-sm bg-sage text-white">✓ Setujui</button>
+                                    <button type="submit" class="btn-editorial-sm bg-sage text-white">Setujui</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.ugc.reject', $photo) }}">
                                     @csrf @method('PUT')
-                                    <button type="submit" class="btn-editorial-sm bg-accent text-white">✗ Tolak</button>
+                                    <button type="submit" class="btn-editorial-sm bg-accent text-white">Tolak</button>
                                 </form>
                             @endif
                             @if($photo->status === 'approved')
                                 <form method="POST" action="{{ route('admin.ugc.featured', $photo) }}">
                                     @csrf @method('PUT')
-                                    <button type="submit" class="btn-editorial-sm bg-cobalt text-white">{{ $photo->is_featured ? 'Unfeature' : '★ Feature' }}</button>
+                                    <button type="submit" class="btn-editorial-sm bg-cobalt text-white">{{ $photo->is_featured ? 'Unfeature' : 'Feature' }}</button>
                                 </form>
                             @endif
                             <form method="POST" action="{{ route('admin.ugc.destroy', $photo) }}" onsubmit="return confirm('Hapus foto ini?')">
@@ -62,4 +71,40 @@
 
         {{ $photos->links() }}
     @endif
+
+    @push('scripts')
+        <script>
+            async function checkUgcWithAi(id, url) {
+                const box = document.getElementById('ai-ugc-box-' + id);
+                if (!box) return;
+                box.classList.remove('hidden');
+                box.innerHTML = '<p class="text-ink-muted">AI sedang memeriksa keamanan konten...</p>';
+
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal memeriksa UGC.');
+
+                    const d = json.data;
+                    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    const badgeCls = d.tone === 'good' ? 'bg-sage text-white' : (d.tone === 'warning' ? 'bg-accent text-white' : 'bg-charcoal text-white');
+                    box.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badgeCls}">${esc(d.recommendation)}</span>
+                            <span class="font-mono text-[10px] font-bold text-ink-muted">Skor ${esc(d.safety_score)}/100</span>
+                        </div>
+                        <p class="mt-1.5 leading-relaxed text-ink">${esc(d.reason)}</p>
+                    `;
+                } catch (err) {
+                    box.innerHTML = `<p class="font-semibold text-accent">${err.message || 'Gagal memeriksa.'}</p>`;
+                }
+            }
+        </script>
+    @endpush
 </x-layouts.dashboard>

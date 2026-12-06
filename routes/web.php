@@ -63,6 +63,12 @@ Route::get('/cari/ajax', [SearchController::class, 'ajax'])->name('search.ajax')
 Route::post('/ai/stylist', [\App\Http\Controllers\AiAssistantController::class, 'stylist'])
     ->middleware('throttle:20,1')
     ->name('ai.stylist');
+Route::post('/ai/visual-search', [\App\Http\Controllers\AiAssistantController::class, 'visualSearch'])
+    ->middleware('throttle:20,1')
+    ->name('ai.visual-search');
+Route::post('/toko/{slug}/ai-review-summary', [\App\Http\Controllers\AiAssistantController::class, 'partnerReviewSummary'])
+    ->middleware('throttle:20,1')
+    ->name('ai.partner-reviews');
 Route::post('/produk/{slug}/ai-fit', [\App\Http\Controllers\AiAssistantController::class, 'fitAdvisor'])
     ->middleware('throttle:30,1')
     ->name('ai.fit-advisor');
@@ -241,6 +247,9 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::post('/chat/{conversation}/send', [\App\Http\Controllers\Partner\PartnerChatController::class, 'send'])->name('chat.send');
         Route::put('/chat/offer/{offer}/accept', [\App\Http\Controllers\Partner\PartnerChatController::class, 'acceptOffer'])->name('chat.offer.accept');
         Route::put('/chat/offer/{offer}/reject', [\App\Http\Controllers\Partner\PartnerChatController::class, 'rejectOffer'])->name('chat.offer.reject');
+        Route::post('/chat/offer/{offer}/ai-advice', [\App\Http\Controllers\AiAssistantController::class, 'offerAdvice'])
+            ->middleware('throttle:30,1')
+            ->name('chat.offer.ai-advice');
 
         // Sales Report + Export + Receipt
         Route::get('/laporan-penjualan', [\App\Http\Controllers\Partner\PartnerSalesController::class, 'index'])->name('sales.index');
@@ -311,6 +320,9 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::put('/ugc/{ugcPhoto}/reject', [AdminUgcController::class, 'reject'])->name('admin.ugc.reject');
         Route::put('/ugc/{ugcPhoto}/featured', [AdminUgcController::class, 'toggleFeatured'])->name('admin.ugc.featured');
         Route::delete('/ugc/{ugcPhoto}', [AdminUgcController::class, 'destroy'])->name('admin.ugc.destroy');
+        Route::post('/ugc/{ugc}/ai-check', [\App\Http\Controllers\AiAssistantController::class, 'moderateUgc'])
+            ->middleware('throttle:30,1')
+            ->name('admin.ugc.ai-check');
 
         // Notifications
         Route::get('/notifikasi', [AdminNotificationController::class, 'index'])->name('admin.notifications');
@@ -330,6 +342,9 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         // Komplain & Retur (Disputes)
         Route::get('/komplain', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'index'])->name('admin.disputes.index');
         Route::put('/komplain/{dispute}/resolve', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'resolve'])->name('admin.disputes.resolve');
+        Route::post('/komplain/{dispute}/ai-triage', [\App\Http\Controllers\AiAssistantController::class, 'triageDispute'])
+            ->middleware('throttle:30,1')
+            ->name('admin.disputes.ai-triage');
 
         // Log Aktivitas & Akses
         Route::get('/log-aktivitas', [\App\Http\Controllers\Admin\AdminAccessLogController::class, 'index'])->name('admin.logs.index');

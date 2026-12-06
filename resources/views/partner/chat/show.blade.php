@@ -24,18 +24,26 @@
                             </p>
                         </div>
                         @if($offer->status === 'pending')
-                            <div class="flex gap-1.5">
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    type="button"
+                                    onclick="loadAiOfferAdvice({{ $offer->id }}, '{{ route('partner.chat.offer.ai-advice', $offer) }}')"
+                                    class="btn-editorial-sm border border-border-strong bg-canvas text-ink hover:bg-surface-muted"
+                                >
+                                    Saran AI
+                                </button>
                                 <form method="POST" action="{{ route('partner.chat.offer.accept', $offer) }}">
                                     @csrf
                                     @method('PUT')
-                                    <button type="submit" class="btn-editorial-sm bg-sage text-white">✓ Terima</button>
+                                    <button type="submit" class="btn-editorial-sm bg-sage text-white">Terima</button>
                                 </form>
                                 <form method="POST" action="{{ route('partner.chat.offer.reject', $offer) }}">
                                     @csrf
                                     @method('PUT')
-                                    <button type="submit" class="btn-editorial-sm bg-accent text-white">✕ Tolak</button>
+                                    <button type="submit" class="btn-editorial-sm bg-accent text-white">Tolak</button>
                                 </form>
                             </div>
+                            <div id="ai-offer-box-{{ $offer->id }}" class="mt-2 hidden w-full rounded-lg border border-border bg-canvas p-2.5 text-[11px]"></div>
                         @else
                             <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase {{ $offer->status === 'accepted' || $offer->status === 'used' ? 'bg-sage-tint text-sage' : 'bg-accent-tint text-accent' }}">
                                 {{ $offer->status }}
@@ -72,6 +80,51 @@
     <script>
         const c = document.getElementById('msg-container');
         if (c) c.scrollTop = c.scrollHeight;
+
+        async function loadAiOfferAdvice(offerId, url) {
+            const box = document.getElementById('ai-offer-box-' + offerId);
+            if (!box) return;
+            box.classList.remove('hidden');
+            box.innerHTML = '<p class="text-ink-muted">AI sedang menghitung margin dan kewajaran tawar harga...</p>';
+
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal memuat saran AI.');
+
+                const d = json.data;
+                const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                const badgeCls = d.tone === 'good' ? 'bg-sage text-white' : (d.tone === 'warning' ? 'bg-accent text-white' : 'bg-charcoal text-white');
+                const replySafe = JSON.stringify(d.suggested_reply || '');
+
+                box.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badgeCls}">${esc(d.decision)}</span>
+                        <span class="font-mono text-[10px] text-ink-muted">Diskon ${esc(d.discount_pct)}% · Bersih Rp ${Number(d.net_receive || 0).toLocaleString('id-ID')}</span>
+                    </div>
+                    <p class="mt-1.5 leading-relaxed text-ink">${esc(d.reason)}</p>
+                    <button type="button" onclick='useAiReply(${replySafe})' class="mt-2 font-bold text-accent hover:underline">
+                        Pakai template balasan ke kolom chat →
+                    </button>
+                `;
+            } catch (err) {
+                box.innerHTML = `<p class="font-semibold text-accent">${err.message || 'Gagal memuat saran.'}</p>`;
+            }
+        }
+
+        function useAiReply(text) {
+            const input = document.getElementById('partner-chat-input');
+            if (input) {
+                input.value = text;
+                input.focus();
+            }
+        }
     </script>
     @endpush
 </x-layouts.dashboard>

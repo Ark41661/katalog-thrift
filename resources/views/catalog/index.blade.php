@@ -109,47 +109,78 @@
     </section>
 
     <div class="container-editorial py-6 lg:py-8">
-        {{-- AI STYLIST & PENCARI OUTFIT SESUAI BUDGET (Collapsible, Minimalist) --}}
+        {{-- AI ASSISTANT BAR: AI STYLIST + VISUAL SEARCH (Collapsible, Minimalist) --}}
         <details id="ai-stylist-panel" class="card-surface mb-6 overflow-hidden">
             <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 bg-charcoal px-5 py-3.5 text-white transition-colors hover:bg-charcoal-soft">
                 <div>
-                    <span class="rounded bg-accent px-2 py-0.5 text-[10px] font-extrabold tracking-widest uppercase">AI Stylist</span>
-                    <span class="ml-2 text-sm font-bold">Bingung pilih padu padan? Tanya AI Stylist sesuai budget & gayamu</span>
+                    <span class="rounded bg-accent px-2 py-0.5 text-[10px] font-extrabold tracking-widest uppercase">AI ThriftHub</span>
+                    <span class="ml-2 text-sm font-bold">AI Stylist (Cari Outfit Budget) & Visual Search (Cari dari Foto)</span>
                 </div>
                 <span class="text-xs font-semibold text-[#D6D3D1]">Buka / Tutup ▾</span>
             </summary>
 
             <div class="p-5">
-                <form id="ai-stylist-form" onsubmit="runAiStylist(event)" class="flex flex-col gap-2.5 sm:flex-row">
-                    <label for="ai-stylist-input" class="sr-only">Ceritakan outfit yang dicari</label>
-                    <input
-                        id="ai-stylist-input"
-                        type="text"
-                        required
-                        minlength="3"
-                        maxlength="300"
-                        placeholder="Contoh: Cariin outfit kuliah santai ukuran L budget maksimal 400rb yang sudah dicuci"
-                        class="input-editorial flex-1"
-                    >
-                    <button type="submit" id="ai-stylist-btn" class="btn-primary shrink-0 px-5 text-xs">
-                        Carikan Outfit
+                <div class="mb-4 flex gap-2 border-b border-border pb-3">
+                    <button type="button" id="ai-tab-stylist" onclick="switchAiCatalogTab('stylist')" class="btn-editorial-sm bg-charcoal text-white">
+                        AI Stylist (Teks)
                     </button>
-                </form>
-
-                <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span class="font-semibold text-ink-muted">Coba cepat:</span>
-                    <button type="button" onclick="quickStylist('Outfit kuliah santai ukuran L budget 450rb yang sudah dicuci')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
-                        Kuliah santai L ≤ 450rb
-                    </button>
-                    <button type="button" onclick="quickStylist('Gaya rapi buat ngantor atau wawancara budget 500rb')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
-                        Ngantor rapi ≤ 500rb
-                    </button>
-                    <button type="button" onclick="quickStylist('Streetwear harian untuk nongkrong budget 600rb')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
-                        Streetwear harian
+                    <button type="button" id="ai-tab-visual" onclick="switchAiCatalogTab('visual')" class="btn-editorial-sm border border-border-strong bg-surface text-ink-muted hover:text-ink">
+                        Visual Search (Cari dari Foto)
                     </button>
                 </div>
 
-                <div id="ai-stylist-result" class="mt-4 hidden space-y-4 border-t border-border pt-4"></div>
+                {{-- TAB 1: AI STYLIST --}}
+                <div id="ai-pane-stylist">
+                    <form id="ai-stylist-form" onsubmit="runAiStylist(event)" class="flex flex-col gap-2.5 sm:flex-row">
+                        <label for="ai-stylist-input" class="sr-only">Ceritakan outfit yang dicari</label>
+                        <input
+                            id="ai-stylist-input"
+                            type="text"
+                            required
+                            minlength="3"
+                            maxlength="300"
+                            placeholder="Contoh: Cariin outfit kuliah santai ukuran L budget maksimal 400rb yang sudah dicuci"
+                            class="input-editorial flex-1"
+                        >
+                        <button type="submit" id="ai-stylist-btn" class="btn-primary shrink-0 px-5 text-xs">
+                            Carikan Outfit
+                        </button>
+                    </form>
+
+                    <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="font-semibold text-ink-muted">Coba cepat:</span>
+                        <button type="button" onclick="quickStylist('Outfit kuliah santai ukuran L budget 450rb yang sudah dicuci')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Kuliah santai L ≤ 450rb
+                        </button>
+                        <button type="button" onclick="quickStylist('Gaya rapi buat ngantor atau wawancara budget 500rb')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Ngantor rapi ≤ 500rb
+                        </button>
+                        <button type="button" onclick="quickStylist('Streetwear harian untuk nongkrong budget 600rb')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Streetwear harian
+                        </button>
+                    </div>
+
+                    <div id="ai-stylist-result" class="mt-4 hidden space-y-4 border-t border-border pt-4"></div>
+                </div>
+
+                {{-- TAB 2: VISUAL SEARCH --}}
+                <div id="ai-pane-visual" class="hidden">
+                    <form id="ai-visual-form" onsubmit="runAiVisualSearch(event)" class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                        <label for="ai-visual-file" class="sr-only">Unggah foto referensi baju</label>
+                        <input
+                            id="ai-visual-file"
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp"
+                            required
+                            class="input-editorial flex-1 file:mr-3 file:rounded-md file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                        >
+                        <button type="submit" id="ai-visual-btn" class="btn-primary shrink-0 px-5 text-xs">
+                            Cari Produk Mirip
+                        </button>
+                    </form>
+                    <p class="mt-2 text-[11px] text-ink-muted">Unggah foto inspirasi outfit dari galeri atau Pinterest — AI mencocokkan jenis, warna, dan gaya dengan stok aktif ThriftHub.</p>
+                    <div id="ai-visual-result" class="mt-4 hidden space-y-4 border-t border-border pt-4"></div>
+                </div>
             </div>
         </details>
 
@@ -347,6 +378,78 @@
                     const name = el.getAttribute('data-brand-item') || '';
                     el.classList.toggle('hidden', q !== '' && !name.includes(q));
                 });
+            };
+
+            window.switchAiCatalogTab = function (tab) {
+                const isStylist = tab === 'stylist';
+                document.getElementById('ai-pane-stylist')?.classList.toggle('hidden', !isStylist);
+                document.getElementById('ai-pane-visual')?.classList.toggle('hidden', isStylist);
+                const bS = document.getElementById('ai-tab-stylist');
+                const bV = document.getElementById('ai-tab-visual');
+                if (bS) bS.className = 'btn-editorial-sm ' + (isStylist ? 'bg-charcoal text-white' : 'border border-border-strong bg-surface text-ink-muted hover:text-ink');
+                if (bV) bV.className = 'btn-editorial-sm ' + (!isStylist ? 'bg-charcoal text-white' : 'border border-border-strong bg-surface text-ink-muted hover:text-ink');
+            };
+
+            window.runAiVisualSearch = async function (e) {
+                e.preventDefault();
+                const fileInput = document.getElementById('ai-visual-file');
+                const btn = document.getElementById('ai-visual-btn');
+                const box = document.getElementById('ai-visual-result');
+                if (!fileInput.files || !fileInput.files[0]) return;
+
+                btn.disabled = true;
+                btn.textContent = 'Mencocokkan foto...';
+                box.classList.remove('hidden');
+                box.innerHTML = '<p class="text-xs font-semibold text-ink-muted">Sedang menganalisa warna, potongan, dan gaya dari foto referensi...</p>';
+
+                try {
+                    const fd = new FormData();
+                    fd.append('image', fileInput.files[0]);
+                    const res = await fetch('{{ route("ai.visual-search") }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                        body: fd,
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal melakukan Visual Search.');
+
+                    const d = json.data;
+                    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    const cards = (d.products || []).map(p => `
+                        <a href="${esc(p.url)}" class="group flex gap-3 rounded-xl border border-border bg-canvas p-3 transition-colors hover:border-ink">
+                            <img src="${esc(p.image_url)}" alt="${esc(p.name)}" class="h-18 w-18 shrink-0 rounded-lg object-cover bg-surface-muted">
+                            <div class="min-w-0 flex-1 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="truncate font-bold text-ink group-hover:text-accent">${esc(p.name)}</p>
+                                    <span class="shrink-0 rounded-full bg-sage-tint px-2 py-0.5 text-[10px] font-extrabold text-sage">${esc(p.similarity)}% mirip</span>
+                                </div>
+                                <p class="mt-0.5 text-[11px] text-ink-muted">${esc(p.brand)} · Ukuran ${esc(p.size)} · ${esc(p.condition)}</p>
+                                <p class="mt-1 font-extrabold text-accent tabular-nums">${esc(p.price_fmt)}</p>
+                            </div>
+                        </a>
+                    `).join('');
+
+                    box.innerHTML = `
+                        <div class="rounded-xl border border-border bg-canvas p-4 text-xs">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-extrabold tracking-widest text-accent uppercase">Visual Search</span>
+                                <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.product_type)}</span>
+                                <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.color)}</span>
+                                <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.style_type)}</span>
+                            </div>
+                            <p class="mt-2 leading-relaxed text-ink">${esc(d.summary)}</p>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">${cards}</div>
+                    `;
+                } catch (err) {
+                    box.innerHTML = `<p class="rounded-lg border border-accent/30 bg-accent-tint px-3 py-2 text-xs font-semibold text-accent">${err.message || 'Gagal memproses foto.'}</p>`;
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Cari Produk Mirip';
+                }
             };
 
             window.quickStylist = function (text) {

@@ -2,7 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\OrderDispute;
+use App\Models\Partner;
 use App\Models\Product;
+use App\Models\ProductOffer;
+use App\Models\Review;
+use App\Models\UgcPhoto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -681,6 +686,342 @@ PROMPT;
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    // ─── 4. VISUAL SEARCH: CARI PRODUK MIRIP FOTO (PEMBELI) ────────────────
+
+    public function visualSearch(UploadedFile $image): array
+    {
+        $catalog = Product::with('partner')
+            ->where('is_active', true)
+            ->where('is_sold', false)
+            ->where('stock', '>', 0)
+            ->whereHas('partner', fn($q) => $q->where('status', 'approved'))
+            ->get();
+
+        // Reuse our vision/local analyzer to extract visual attributes from the reference photo
+        $attrs = $this->analyzeProductPhoto($image);
+        $engine = $attrs['engine'] ?? 'smart_local';
+
+        if ($catalog->isEmpty()) {
+            return [
+                'engine'     => $engine,
+                'detected'   => [
+                    'product_type' => $attrs['product_type'] ?? 'hoodie',
+                    'color'        => $attrs['color'] ?? 'Netral',
+                    'style_type'   => $attrs['style_type'] ?? 'casual',
+                    'brand'        => $attrs['brand'] ?? null,
+                ],
+                'summary'    => 'Belum ada produk aktif yang tersedia di katalog untuk dicocokkan.',
+                'products'   => [],
+            ];
+        }
+
+        $targetType  = strtolower((string) ($attrs['product_type'] ?? ''));
+        $targetColor = strtolower((string) ($attrs['color'] ?? ''));
+        $targetStyle = strtolower((string) ($attrs['style_type'] ?? ''));
+        $targetBrand = strtolower((string) ($attrs['brand'] ?? ''));
+        $nameTokens  = array_filter(explode(' ', preg_replace('/[^a-z0-9\s]/', ' ', strtolower((string) ($attrs['name'] ?? '')))), fn($w) => strlen($w) >= 3);
+
+        $ranked = $catalog->map(function (Product $p) use ($targetType, $targetColor, $targetStyle, $targetBrand, $nameTokens) {
+            $score = 45;
+            if ($targetType !== '' && strtolower((string) $p->product_type) === $targetType) {
+                $score += 28;
+            }
+            $pColor = strtolower((string) $p->color);
+            if ($targetColor !== '' && $pColor !== '' && (str_contains($pColor, $targetColor) || str_contains($targetColor, $pColor))) {
+                $score += 14;
+            }
+            if ($targetStyle !== '' && strtolower((string) $p->style_type) === $targetStyle) {
+                $score += 7;
+            }
+            if ($targetBrand !== '' && $targetBrand !== 'vintage pilihan' && $targetBrand !== 'unbranded' && str_contains(strtolower((string) $p->brand), $targetBrand)) {
+                $score += 12;
+            }
+            $haystack = strtolower($p->name . ' ' . $p->description . ' ' . $p->brand);
+            foreach ($nameTokens as $tok) {
+                if (str_contains($haystack, $tok)) {
+                    $score += 3;
+                }
+            }
+            $pct = max(52, min(97, $score));
+            return ['product' => $p, 'similarity' => $pct];
+        })->sortByDesc('similarity')->take(4)->values();
+
+        $typeLabels = config('catalog.product_types', []);
+        $typeLabel = $typeLabels[$attrs['product_type'] ?? '']['label'] ?? ucfirst((string) ($attrs['product_type'] ?? 'Pakaian'));
+
+        return [
+            'engine'   => $engine,
+            'detected' => [
+                'product_type' => $typeLabel,
+                'color'        => $attrs['color'] ?? 'Netral',
+                'style_type'   => ucfirst((string) ($attrs['style_type'] ?? 'Casual')),
+                'brand'        => $attrs['brand'] ?? null,
+            ],
+            'summary'  => "Foto referensi terdeteksi sebagai {$typeLabel} bernuansa warna {$attrs['color']} (gaya " . ucfirst((string) ($attrs['style_type'] ?? 'casual')) . "). Berikut {$ranked->count()} produk paling mirip yang tersedia di ThriftHub:",
+            'products' => $ranked->map(function ($row) {
+                $card = $this->formatProductCard($row['product']);
+                $card['similarity'] = $row['similarity'];
+                return $card;
+            })->all(),
+        ];
+    }
+
+    // ─── 5. AI RINGKASAN ULASAN TOKO MITRA ─────────────────────────────────
+
+    public function summarizePartnerReviews(Partner $partner): array
+    {
+        $reviews = Review::whereHas('product', fn($q) => $q->where('partner_id', $partner->id))
+            ->latest()
+            ->take(30)
+            ->get();
+
+        if ($reviews->isEmpty()) {
+            return [
+                'engine'        => 'smart_local',
+                'review_count'  => 0,
+                'avg_rating'    => 0,
+                'summary'       => 'Toko ini belum memiliki ulasan pembeli.',
+                'highlights'    => [],
+                'watchouts'     => [],
+            ];
+        }
+
+        $avg = round((float) $reviews->avg('rating'), 1);
+
+        if ($this->hasGeminiKey()) {
+            try {
+                $lines = $reviews->map(fn($r) => "- Rating {$r->rating}/5: " . trim((string) $r->comment))->implode("\n");
+                $prompt = "Ringkas ulasan pembeli untuk toko thrift \"{$partner->store_name}\" (rata-rata {$avg}/5 dari {$reviews->count()} ulasan) dalam bahasa Indonesia yang jujur dan ringkas:\n{$lines}\n"
+                    . 'Kembalikan HANYA JSON valid: {"summary":"1-2 kalimat ringkasan","highlights":["poin positif 1","poin positif 2"],"watchouts":["catatan jika ada atau array kosong"]}';
+
+                $data = $this->postGemini([
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['temperature' => 0.3, 'responseMimeType' => 'application/json'],
+                ]);
+
+                if (is_array($data) && !empty($data['summary'])) {
+                    return [
+                        'engine'       => 'gemini',
+                        'review_count' => $reviews->count(),
+                        'avg_rating'   => $avg,
+                        'summary'      => trim((string) $data['summary']),
+                        'highlights'   => array_values(array_slice((array) ($data['highlights'] ?? []), 0, 3)),
+                        'watchouts'    => array_values(array_slice((array) ($data['watchouts'] ?? []), 0, 2)),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini review summary fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        // Smart local theme extraction
+        $allText = strtolower($reviews->pluck('comment')->implode(' '));
+        $positiveThemes = [
+            'wangi|dicuci|bersih|laundry' => 'Barang bersih, wangi, dan siap langsung dipakai',
+            'tebal|bagus|mulus|rapi|lembut' => 'Kualitas bahan & jahitan sesuai deskripsi',
+            'cepat|aman|pengemasan|bungkus' => 'Pengiriman cepat dan pengemasan rapi',
+            'jujur|sesuai|ramah|pas' => 'Penjual jujur dan ukuran pas di badan',
+        ];
+        $highlights = [];
+        foreach ($positiveThemes as $pattern => $label) {
+            if (preg_match("/({$pattern})/i", $allText)) {
+                $highlights[] = $label;
+            }
+        }
+        if (empty($highlights)) {
+            $highlights[] = "Mayoritas pembeli memberi rating tinggi ({$avg}/5)";
+        }
+
+        $watchouts = [];
+        if (preg_match('/(lipatan|pudar|minus|kecil|kependekan|lama)/i', $allText)) {
+            $watchouts[] = 'Periksa kembali detail ukuran (cm) & catatan minus sebelum checkout';
+        }
+
+        $sentiment = $avg >= 4.5 ? 'sangat memuaskan' : ($avg >= 3.8 ? 'baik dan terpercaya' : 'cukup beragam');
+        $summary = "Dari {$reviews->count()} ulasan (rata-rata {$avg}/5), pengalaman belanja di {$partner->store_name} dinilai {$sentiment}. "
+            . 'Pembeli paling sering memuji: ' . implode(', ', array_slice($highlights, 0, 2)) . '.';
+
+        return [
+            'engine'       => 'smart_local',
+            'review_count' => $reviews->count(),
+            'avg_rating'   => $avg,
+            'summary'      => $summary,
+            'highlights'   => array_slice($highlights, 0, 3),
+            'watchouts'    => $watchouts,
+        ];
+    }
+
+    // ─── 6. AI SARAN BATAS HARGA NEGO (PORTAL MITRA) ───────────────────────
+
+    public function adviseOfferPrice(ProductOffer $offer): array
+    {
+        $offer->loadMissing('product', 'partner');
+        $orig = max(1, (int) $offer->original_price);
+        $bid = max(0, (int) $offer->offered_price);
+        $discountPct = round((($orig - $bid) / $orig) * 100, 1);
+
+        $commRate = $offer->partner?->commission_rate !== null
+            ? (float) $offer->partner->commission_rate
+            : 5.0;
+        $fee = (int) round($bid * ($commRate / 100));
+        $netReceive = max(0, $bid - $fee);
+        $suggestedCounter = (int) (round(($orig * 0.90) / 5000) * 5000);
+        $views = (int) ($offer->product?->total_views ?? 0);
+
+        if ($discountPct <= 12) {
+            $decision = 'Layak Diterima';
+            $tone = 'good';
+            $reason = "Diskon {$discountPct}% masih sangat wajar untuk transaksi thrift. Setelah komisi {$commRate}% (Rp " . number_format($fee, 0, ',', '.') . "), kamu menerima bersih Rp " . number_format($netReceive, 0, ',', '.') . '.';
+            $reply = 'Halo kak, penawarannya cocok! Saya setujui harga Rp ' . number_format($bid, 0, ',', '.') . ', silakan langsung checkout ya kak.';
+        } elseif ($discountPct <= 22) {
+            $decision = $views < 100 ? 'Boleh Diterima / Tawar Balik' : 'Tawar Balik Disarankan';
+            $tone = 'info';
+            $reason = "Potongan {$discountPct}% cukup besar (produk sudah dilihat {$views}x). Terima jika ingin stok cepat berputar, atau tawar balik di kisaran Rp " . number_format($suggestedCounter, 0, ',', '.') . '.';
+            $reply = 'Halo kak, terima kasih tawarannya! Untuk Rp ' . number_format($bid, 0, ',', '.') . ' belum masuk nih, gimana kalau ketemu tengah di Rp ' . number_format($suggestedCounter, 0, ',', '.') . '?';
+        } else {
+            $decision = 'Sebaiknya Tolak / Nego Ulang';
+            $tone = 'warning';
+            $reason = "Diskon {$discountPct}% terlalu jauh di bawah harga jual (margin tergerus). Lebih baik tolak sopan dan tawarkan harga minimal Rp " . number_format($suggestedCounter, 0, ',', '.') . '.';
+            $reply = 'Maaf kak, tawaran Rp ' . number_format($bid, 0, ',', '.') . ' masih jauh di bawah modal kami. Paling mentok bisa di Rp ' . number_format($suggestedCounter, 0, ',', '.') . ' ya kak.';
+        }
+
+        return [
+            'engine'            => 'smart_local',
+            'decision'          => $decision,
+            'tone'              => $tone,
+            'discount_pct'      => $discountPct,
+            'commission_rate'   => $commRate,
+            'net_receive'       => $netReceive,
+            'suggested_counter' => $suggestedCounter,
+            'reason'            => $reason,
+            'suggested_reply'   => $reply,
+        ];
+    }
+
+    // ─── 7. AI MODERASI UGC KOMUNITAS (ADMIN) ──────────────────────────────
+
+    public function moderateUgc(UgcPhoto $ugc): array
+    {
+        $caption = trim((string) $ugc->caption);
+        $lower = strtolower($caption);
+
+        $redFlags = [];
+        if (preg_match('/(judi|slot|gacor|togel|pinjol|bokep|porn|wa\.me\/\d|bit\.ly|http:\/\/|https:\/\/)/i', $lower)) {
+            $redFlags[] = 'Terdeteksi kata spam/tautan promosi mencurigakan pada caption';
+        }
+        if (preg_match('/(anjing|bangsat|kontol|memek|goblog|tolol)/i', $lower)) {
+            $redFlags[] = 'Terdeteksi bahasa kasar pada caption';
+        }
+        if (strlen($caption) < 5) {
+            $redFlags[] = 'Caption terlalu singkat / kosong';
+        }
+
+        $fashionRelevant = (bool) preg_match('/(hoodie|jaket|kaos|kemeja|celana|sepatu|blazer|sweater|thrift|outfit|ootd|nyaman|bagus|keren|pakai|baju|toko|thrifthub)/i', $lower);
+
+        $engine = 'smart_local';
+        if ($this->hasGeminiKey()) {
+            try {
+                $prompt = "Evaluasi keamanan dan kelayakan kiriman UGC komunitas fashion thrift berikut:\n"
+                    . "Pengirim: {$ugc->submitter_name}\nCaption: \"{$caption}\"\n"
+                    . 'Kembalikan HANYA JSON valid: {"recommendation":"Aman Disetujui|Perlu Tinjauan Manual|Sebaiknya Ditolak","score":92,"reason":"1 kalimat alasan bahasa Indonesia"}';
+
+                $data = $this->postGemini([
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['temperature' => 0.2, 'responseMimeType' => 'application/json'],
+                ]);
+
+                if (is_array($data) && !empty($data['recommendation'])) {
+                    $rec = (string) $data['recommendation'];
+                    $tone = str_contains(strtolower($rec), 'tolak') ? 'warning' : (str_contains(strtolower($rec), 'aman') ? 'good' : 'info');
+                    return [
+                        'engine'         => 'gemini',
+                        'recommendation' => $rec,
+                        'tone'           => $tone,
+                        'safety_score'   => max(0, min(100, (int) ($data['score'] ?? 85))),
+                        'reason'         => trim((string) ($data['reason'] ?? 'Hasil pemeriksaan keamanan konten.')),
+                        'flags'          => $redFlags,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini UGC moderation fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        if (!empty($redFlags)) {
+            return [
+                'engine'         => $engine,
+                'recommendation' => count($redFlags) >= 2 || str_contains($redFlags[0], 'spam') || str_contains($redFlags[0], 'kasar')
+                    ? 'Sebaiknya Ditolak'
+                    : 'Perlu Tinjauan Manual',
+                'tone'           => 'warning',
+                'safety_score'   => 25,
+                'reason'         => implode('; ', $redFlags) . '.',
+                'flags'          => $redFlags,
+            ];
+        }
+
+        $score = $fashionRelevant ? 96 : 82;
+        return [
+            'engine'         => $engine,
+            'recommendation' => $fashionRelevant ? 'Aman Disetujui' : 'Perlu Tinjauan Manual',
+            'tone'           => $fashionRelevant ? 'good' : 'info',
+            'safety_score'   => $score,
+            'reason'         => $fashionRelevant
+                ? 'Caption sopan, bebas spam, dan relevan dengan komunitas outfit ThriftHub.'
+                : 'Caption aman dari spam, namun cek visual foto secara singkat sebelum menyetujui.',
+            'flags'          => [],
+        ];
+    }
+
+    // ─── 8. AI PRIORITAS & ANALISA KOMPLAIN (ADMIN) ────────────────────────
+
+    public function triageDispute(OrderDispute $dispute): array
+    {
+        $dispute->loadMissing('order', 'user');
+        $text = strtolower($dispute->reason . ' ' . $dispute->description);
+        $amount = (int) ($dispute->order?->total_amount ?? 0);
+        $hasEvidence = !empty($dispute->evidence_path);
+
+        $isSevereDefect = (bool) preg_match('/(sobek|bolong|rusak|palsu|kw|beda barang|salah kirim|tidak sampai|hilang|cacat berat|noda parah)/i', $text);
+        $isSizingIssue  = (bool) preg_match('/(ukuran|kebesaran|kekecilan|kependekan|panjang|sempit|longgar)/i', $text);
+
+        if ($isSevereDefect || $amount >= 400000) {
+            $priority = 'Tinggi';
+            $tone = 'warning';
+            $action = $hasEvidence ? 'Rekomendasi: Setujui Refund' : 'Rekomendasi: Verifikasi Bukti Foto/Unboxing';
+            $noteTemplate = $hasEvidence
+                ? 'Komplain disetujui karena kondisi barang tidak sesuai deskripsi berdasarkan bukti yang dilampirkan. Dana akan diproses refund.'
+                : 'Mohon lampirkan foto detail kerusakan atau video unboxing agar kami dapat memproses pengembalian dana dengan cepat.';
+        } elseif ($isSizingIssue) {
+            $priority = 'Sedang';
+            $tone = 'info';
+            $action = 'Rekomendasi: Cek Kesesuaian Tabel Ukuran (cm)';
+            $noteTemplate = 'Terima kasih atas laporannya. Setelah dicek, ukuran lingkar dada/panjang sudah sesuai deskripsi produk, namun kami bantu koordinasikan solusi terbaik bersama mitra.';
+        } else {
+            $priority = 'Rendah';
+            $tone = 'good';
+            $action = 'Rekomendasi: Mediasi Ringan dengan Mitra';
+            $noteTemplate = 'Laporan telah diterima admin. Kami sedang mengonfirmasi dengan toko mitra terkait agar kendala segera terselesaikan.';
+        }
+
+        $reason = match (true) {
+            $isSevereDefect => 'Terdeteksi indikasi kerusakan/ketidaksesuaian barang serius' . ($hasEvidence ? ' disertai bukti foto.' : ' (belum ada foto bukti).'),
+            $isSizingIssue  => 'Keluhan terkait preferensi/kecocokan ukuran — bandingkan dengan angka LD/P (cm) yang tercantum di produk.',
+            default         => 'Keluhan umum dengan tingkat risiko rendah; cukup mediasi administratif.',
+        };
+
+        return [
+            'engine'        => 'smart_local',
+            'priority'      => $priority,
+            'tone'          => $tone,
+            'action'        => $action,
+            'has_evidence'  => $hasEvidence,
+            'order_amount'  => $amount,
+            'reason'        => $reason,
+            'note_template' => $noteTemplate,
+        ];
     }
 
     // ─── GEMINI HTTP HELPER ────────────────────────────────────────────────

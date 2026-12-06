@@ -97,10 +97,23 @@
             </div>
         @endif
 
-        {{-- Store Reviews --}}
+        {{-- Store Reviews + AI Review Summary --}}
         @if($reviews->isNotEmpty())
             <section class="mt-12">
-                <h2 class="mb-4 text-lg font-extrabold tracking-tight text-ink">Ulasan Terbaru ({{ $reviews->count() }})</h2>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-ink">Ulasan Terbaru ({{ $reviews->count() }})</h2>
+                    <button
+                        type="button"
+                        id="ai-review-summary-btn"
+                        onclick="loadAiReviewSummary()"
+                        class="btn-charcoal py-2 text-xs"
+                    >
+                        Ringkas Ulasan dengan AI
+                    </button>
+                </div>
+
+                <div id="ai-review-summary-box" class="mb-5 hidden rounded-xl border border-border bg-surface p-4 text-xs"></div>
+
                 <div class="grid gap-3 sm:grid-cols-2">
                     @foreach($reviews as $rev)
                         <div class="card-surface p-4 text-xs">
@@ -120,4 +133,48 @@
             </section>
         @endif
     </section>
+
+    @push('scripts')
+        <script>
+            async function loadAiReviewSummary() {
+                const btn = document.getElementById('ai-review-summary-btn');
+                const box = document.getElementById('ai-review-summary-box');
+                if (!btn || !box) return;
+
+                btn.disabled = true;
+                btn.textContent = 'Meringkas ulasan...';
+                box.classList.remove('hidden');
+                box.innerHTML = '<p class="text-ink-muted">AI sedang membaca seluruh ulasan pembeli toko ini...</p>';
+
+                try {
+                    const res = await fetch('{{ route("ai.partner-reviews", $partner->store_slug) }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal meringkas ulasan.');
+
+                    const d = json.data;
+                    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    const hiList = (d.highlights || []).map(h => `<li class="text-sage">• ${esc(h)}</li>`).join('');
+                    const woList = (d.watchouts || []).map(w => `<li class="text-accent">• ${esc(w)}</li>`).join('');
+
+                    box.innerHTML = `
+                        <p class="text-[10px] font-extrabold tracking-widest text-accent uppercase">Ringkasan AI · ${esc(d.review_count)} Ulasan (${esc(d.avg_rating)}/5)</p>
+                        <p class="mt-1.5 leading-relaxed text-ink">${esc(d.summary)}</p>
+                        ${hiList ? `<ul class="mt-2.5 space-y-1 font-semibold">${hiList}</ul>` : ''}
+                        ${woList ? `<ul class="mt-1.5 space-y-1 font-semibold">${woList}</ul>` : ''}
+                    `;
+                } catch (err) {
+                    box.innerHTML = `<p class="font-semibold text-accent">${err.message || 'Gagal memuat ringkasan AI.'}</p>`;
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Ringkas Ulasan dengan AI';
+                }
+            }
+        </script>
+    @endpush
 </x-layouts.public>

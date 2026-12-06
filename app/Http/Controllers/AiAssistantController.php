@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OrderDispute;
+use App\Models\Partner;
 use App\Models\Product;
+use App\Models\ProductOffer;
+use App\Models\UgcPhoto;
 use App\Services\ThriftAiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +74,70 @@ class AiAssistantController extends Controller
         return response()->json([
             'ok'   => true,
             'data' => $advice,
+        ]);
+    }
+
+    /**
+     * Stage 2: Public Visual Search from uploaded inspiration image.
+     */
+    public function visualSearch(Request $request): JsonResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->visualSearch($request->file('image')),
+        ]);
+    }
+
+    /**
+     * Stage 2: Public AI summary of a partner store's reviews.
+     */
+    public function partnerReviewSummary(string $slug): JsonResponse
+    {
+        $partner = Partner::where('store_slug', $slug)->where('status', 'approved')->firstOrFail();
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->summarizePartnerReviews($partner),
+        ]);
+    }
+
+    /**
+     * Stage 2: Partner AI pricing advice on a buyer's pending Make-an-Offer.
+     */
+    public function offerAdvice(ProductOffer $offer): JsonResponse
+    {
+        $partner = auth('partner')->user()?->partner;
+        abort_if(!$partner || $offer->partner_id !== $partner->id, 403);
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->adviseOfferPrice($offer),
+        ]);
+    }
+
+    /**
+     * Stage 2: Admin AI safety & relevance check on a community UGC submission.
+     */
+    public function moderateUgc(UgcPhoto $ugc): JsonResponse
+    {
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->moderateUgc($ugc),
+        ]);
+    }
+
+    /**
+     * Stage 2: Admin AI priority & triage recommendation on an order dispute.
+     */
+    public function triageDispute(OrderDispute $dispute): JsonResponse
+    {
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->triageDispute($dispute),
         ]);
     }
 }
