@@ -153,21 +153,7 @@
         </section>
 
         <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Link Marketplace (Opsional)</h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="p-shopee" class="label-editorial">Link Produk Shopee</label>
-                    <input id="p-shopee" type="url" name="shopee_url" value="{{ old('shopee_url') }}" placeholder="https://shopee.co.id/..." class="input-editorial">
-                </div>
-                <div>
-                    <label for="p-tokped" class="label-editorial">Link Produk Tokopedia</label>
-                    <input id="p-tokped" type="url" name="tokopedia_url" value="{{ old('tokopedia_url') }}" placeholder="https://tokopedia.com/..." class="input-editorial">
-                </div>
-            </div>
-        </section>
-
-        <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Varian Produk</h2>
+            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Varian Produk (Opsional)</h2>
             <label class="mt-4 inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
                 <input type="checkbox" id="has_variants" name="has_variants" value="1" onchange="toggleVariants(this)" @checked(old('has_variants')) class="h-4 w-4 accent-accent">
                 <span>Produk ini memiliki varian (size/harga berbeda)</span>
@@ -187,24 +173,6 @@
                     </table>
                 </div>
                 <button type="button" onclick="addVariantRow()" class="btn-editorial-sm mt-3 border border-border-strong bg-surface text-ink">+ Tambah Varian</button>
-            </div>
-        </section>
-
-        <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">SEO (Opsional)</h2>
-            <div class="mt-4 space-y-4">
-                <div>
-                    <label for="p-mtitle" class="label-editorial">Meta Title</label>
-                    <input id="p-mtitle" type="text" name="meta_title" value="{{ old('meta_title') }}" class="input-editorial">
-                </div>
-                <div>
-                    <label for="p-mdesc" class="label-editorial">Meta Description</label>
-                    <textarea id="p-mdesc" name="meta_description" rows="2" class="input-editorial">{{ old('meta_description') }}</textarea>
-                </div>
-                <div>
-                    <label for="p-mkey" class="label-editorial">Meta Keywords (pisahkan dengan koma)</label>
-                    <input id="p-mkey" type="text" name="meta_keywords" value="{{ old('meta_keywords') }}" placeholder="thrift, hoodie, preloved" class="input-editorial">
-                </div>
             </div>
         </section>
 

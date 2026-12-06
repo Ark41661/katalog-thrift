@@ -174,21 +174,7 @@
         </section>
 
         <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Link Marketplace</h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="ep-shopee" class="label-editorial">Link Produk Shopee</label>
-                    <input id="ep-shopee" type="url" name="shopee_url" value="{{ old('shopee_url', $product->shopee_url) }}" placeholder="https://shopee.co.id/..." class="input-editorial">
-                </div>
-                <div>
-                    <label for="ep-tokped" class="label-editorial">Link Produk Tokopedia</label>
-                    <input id="ep-tokped" type="url" name="tokopedia_url" value="{{ old('tokopedia_url', $product->tokopedia_url) }}" placeholder="https://tokopedia.com/..." class="input-editorial">
-                </div>
-            </div>
-        </section>
-
-        <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Varian Produk</h2>
+            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Varian Produk (Opsional)</h2>
             <label class="mt-4 inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
                 <input type="checkbox" id="has_variants" name="has_variants" value="1" @checked($hasVars) onchange="toggleVariants(this)" class="h-4 w-4 accent-accent">
                 <span>Produk ini memiliki varian (size/harga berbeda)</span>
@@ -221,29 +207,10 @@
         </section>
 
         <section class="card-surface p-5 sm:p-6">
-            <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">SEO (Opsional)</h2>
-            <div class="mt-4 space-y-4">
-                <div>
-                    <label for="ep-mtitle" class="label-editorial">Meta Title</label>
-                    <input id="ep-mtitle" type="text" name="meta_title" value="{{ old('meta_title', $product->meta_title) }}" class="input-editorial">
-                </div>
-                <div>
-                    <label for="ep-mdesc" class="label-editorial">Meta Description</label>
-                    <textarea id="ep-mdesc" name="meta_description" rows="2" class="input-editorial">{{ old('meta_description', $product->meta_description) }}</textarea>
-                </div>
-                <div>
-                    <label for="ep-mkey" class="label-editorial">Meta Keywords (pisahkan dengan koma)</label>
-                    <input id="ep-mkey" type="text" name="meta_keywords" value="{{ old('meta_keywords', $product->meta_keywords) }}" placeholder="thrift, hoodie, preloved" class="input-editorial">
-                </div>
-            </div>
-        </section>
-
-        <section class="card-surface p-5 sm:p-6">
             <h2 class="border-b border-border pb-3 text-xs font-extrabold tracking-widest text-ink-muted uppercase">Status & Stok</h2>
             <div class="mt-4 max-w-xs">
                 <label for="stock" class="label-editorial">Jumlah Stok</label>
                 <input type="number" id="stock" name="stock" value="{{ old('stock', $product->stock ?? 1) }}" min="0" class="input-editorial tabular-nums">
-                <p class="mt-1 text-xs text-ink-muted">Set 0 jika habis; ketika stok diisi lagi, sistem dapat mengirim notifikasi restock.</p>
             </div>
             <div class="mt-4 flex flex-wrap gap-6">
                 <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">

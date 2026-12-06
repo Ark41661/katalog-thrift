@@ -136,21 +136,17 @@ class Wave3UxAndSettingsTest extends TestCase
         $this->withSession(['is_admin_authenticated' => true])
             ->get(route('admin.settings.edit'))
             ->assertOk()
-            ->assertSee('Rekening Transfer Pembayaran');
+            ->assertSee('Rekening Transfer Resmi');
 
         $this->withSession(['is_admin_authenticated' => true])
             ->put(route('admin.settings.update'), [
-                'store_name'        => 'ThriftHub Official',
-                'store_tagline'     => 'Curated Preloved Fashion',
-                'store_about'       => 'Platform thrift terpercaya.',
-                'whatsapp_number'   => '+62 819-9999-8888',
-                'bank_name'         => 'Mandiri',
-                'bank_account'      => '1370009988776',
-                'bank_holder'       => 'PT ThriftHub Nusantara',
-                'store_city'        => 'Jakarta Selatan',
-                'store_lat'         => '-6.2615',
-                'store_lng'         => '106.8106',
-                'item_weight_grams' => 600,
+                'store_name'      => 'ThriftHub Official',
+                'store_tagline'   => 'Curated Preloved Fashion',
+                'whatsapp_number' => '+62 819-9999-8888',
+                'store_city'      => 'Jakarta Selatan',
+                'bank_name'       => 'Mandiri',
+                'bank_account'    => '1370009988776',
+                'bank_holder'     => 'PT ThriftHub Nusantara',
             ])
             ->assertRedirect(route('admin.settings.edit'))
             ->assertSessionHas('success');
@@ -159,7 +155,7 @@ class Wave3UxAndSettingsTest extends TestCase
         $this->assertSame('Mandiri', config('catalog.bank_name'));
         $this->assertSame('1370009988776', config('catalog.bank_account'));
         $this->assertSame('6281999998888', config('catalog.whatsapp_number'));
-        $this->assertSame(600, config('catalog.item_weight_grams'));
+        $this->assertSame('Jakarta Selatan', config('catalog.store_city'));
     }
 
     public function test_migrated_storefront_and_member_pages_use_editorial_layout(): void

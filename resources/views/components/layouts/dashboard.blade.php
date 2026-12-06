@@ -15,51 +15,73 @@
 
     $navGroups = $isPartner
         ? [
-            'Utama' => [
-                ['key' => 'dashboard',     'label' => 'Dashboard',         'url' => route('partner.dashboard')],
-                ['key' => 'products',      'label' => 'Produk Saya',       'url' => route('partner.products.index')],
-                ['key' => 'orders',        'label' => 'Pesanan',           'url' => route('partner.orders.index')],
-                ['key' => 'outfits',       'label' => 'Lookbook / Outfit', 'url' => route('partner.outfits.index')],
+            'utama' => [
+                'label' => 'Utama',
+                'items' => [
+                    ['key' => 'dashboard', 'icon' => '📊', 'label' => 'Dashboard',         'url' => route('partner.dashboard')],
+                    ['key' => 'products',  'icon' => '📦', 'label' => 'Produk Saya',       'url' => route('partner.products.index')],
+                    ['key' => 'orders',    'icon' => '🧾', 'label' => 'Pesanan',           'url' => route('partner.orders.index')],
+                    ['key' => 'outfits',   'icon' => '✨', 'label' => 'Lookbook / Outfit', 'url' => route('partner.outfits.index')],
+                ],
             ],
-            'Keuangan & Analitik' => [
-                ['key' => 'sales',         'label' => 'Laporan Penjualan', 'url' => route('partner.sales.index')],
-                ['key' => 'analytics',     'label' => 'Analitik Toko',     'url' => route('partner.analytics')],
-                ['key' => 'payouts',       'label' => 'Pencairan Dana',    'url' => route('partner.payouts.index')],
+            'keuangan' => [
+                'label' => 'Keuangan & Analitik',
+                'items' => [
+                    ['key' => 'sales',     'icon' => '📈', 'label' => 'Laporan Penjualan', 'url' => route('partner.sales.index')],
+                    ['key' => 'analytics', 'icon' => '📉', 'label' => 'Analitik Toko',     'url' => route('partner.analytics')],
+                    ['key' => 'payouts',   'icon' => '💸', 'label' => 'Pencairan Dana',    'url' => route('partner.payouts.index')],
+                ],
             ],
-            'Pelanggan & Toko' => [
-                ['key' => 'questions',     'label' => 'Pertanyaan Produk', 'url' => route('partner.questions.index')],
-                ['key' => 'chat',          'label' => 'Chat Pelanggan',    'url' => route('partner.chat.index')],
-                ['key' => 'notifications', 'label' => 'Notifikasi',        'url' => route('partner.notifications')],
-                ['key' => 'profile',       'label' => 'Profil Toko',       'url' => route('partner.profile')],
+            'toko' => [
+                'label' => 'Pelanggan & Toko',
+                'items' => [
+                    ['key' => 'questions',     'icon' => '❓', 'label' => 'Pertanyaan Produk', 'url' => route('partner.questions.index')],
+                    ['key' => 'chat',          'icon' => '💬', 'label' => 'Chat Pelanggan',    'url' => route('partner.chat.index')],
+                    ['key' => 'notifications', 'icon' => '🔔', 'label' => 'Notifikasi',        'url' => route('partner.notifications')],
+                    ['key' => 'profile',       'icon' => '🏪', 'label' => 'Profil Toko',       'url' => route('partner.profile')],
+                ],
             ],
         ]
         : [
-            'Utama' => [
-                ['key' => 'dashboard',     'label' => 'Dashboard',         'url' => route('admin.dashboard')],
-                ['key' => 'partners',      'label' => 'Kelola Mitra',      'url' => route('admin.partners.index')],
-                ['key' => 'products',      'label' => 'Semua Produk',      'url' => route('admin.products.index')],
-                ['key' => 'orders',        'label' => 'Pesanan',           'url' => route('admin.orders.index')],
+            'utama' => [
+                'label' => 'Utama',
+                'items' => [
+                    ['key' => 'dashboard', 'icon' => '📊', 'label' => 'Dashboard',    'url' => route('admin.dashboard')],
+                    ['key' => 'partners',  'icon' => '🏪', 'label' => 'Kelola Mitra', 'url' => route('admin.partners.index')],
+                    ['key' => 'products',  'icon' => '📦', 'label' => 'Semua Produk', 'url' => route('admin.products.index')],
+                    ['key' => 'orders',    'icon' => '🧾', 'label' => 'Pesanan',      'url' => route('admin.orders.index')],
+                ],
             ],
-            'Keuangan' => [
-                ['key' => 'payouts',       'label' => 'Pencairan Dana',    'url' => route('admin.payouts.index')],
-                ['key' => 'sales',         'label' => 'Laporan Penjualan', 'url' => route('admin.sales.report')],
-                ['key' => 'treasury',      'label' => 'Treasury',          'url' => route('admin.treasury.index')],
-                ['key' => 'vouchers',      'label' => 'Voucher Promo',     'url' => route('admin.vouchers.index')],
+            'keuangan' => [
+                'label' => 'Keuangan',
+                'items' => [
+                    ['key' => 'payouts',  'icon' => '💸', 'label' => 'Pencairan Dana',    'url' => route('admin.payouts.index')],
+                    ['key' => 'sales',    'icon' => '📈', 'label' => 'Laporan Penjualan', 'url' => route('admin.sales.report')],
+                    ['key' => 'treasury', 'icon' => '🏦', 'label' => 'Treasury',          'url' => route('admin.treasury.index')],
+                    ['key' => 'vouchers', 'icon' => '🎟', 'label' => 'Voucher Promo',     'url' => route('admin.vouchers.index')],
+                ],
             ],
-            'Konten & Komunitas' => [
-                ['key' => 'outfits',       'label' => 'Outfit Kurasi',     'url' => route('admin.outfits.index')],
-                ['key' => 'articles',      'label' => 'Editorial',         'url' => route('admin.articles.index')],
-                ['key' => 'ugc',           'label' => 'Komunitas UGC',     'url' => route('admin.ugc.index')],
-                ['key' => 'reviews',       'label' => 'Review',            'url' => route('admin.reviews.index')],
-                ['key' => 'badges',        'label' => 'Badges',            'url' => route('admin.badges')],
+            'konten' => [
+                'label' => 'Konten & Komunitas',
+                'items' => [
+                    ['key' => 'outfits',  'icon' => '✨', 'label' => 'Outfit Kurasi', 'url' => route('admin.outfits.index')],
+                    ['key' => 'articles', 'icon' => '📝', 'label' => 'Editorial',     'url' => route('admin.articles.index')],
+                    ['key' => 'ugc',      'icon' => '📸', 'label' => 'Komunitas UGC', 'url' => route('admin.ugc.index')],
+                    ['key' => 'reviews',  'icon' => '⭐', 'label' => 'Review',        'url' => route('admin.reviews.index')],
+                    ['key' => 'badges',   'icon' => '🏆', 'label' => 'Badges',        'url' => route('admin.badges')],
+                ],
             ],
-            'Sistem & Moderasi' => [
-                ['key' => 'analytics',     'label' => 'Analitik',          'url' => route('admin.analytics')],
-                ['key' => 'disputes',      'label' => 'Komplain & Retur',  'url' => route('admin.disputes.index')],
-                ['key' => 'reports',       'label' => 'Laporan Produk',    'url' => route('admin.reports.index')],
-                ['key' => 'web-reports',   'label' => 'Laporan Web',       'url' => route('admin.web-reports.index')],
-                ['key' => 'notifications', 'label' => 'Notifikasi',        'url' => route('admin.notifications')],
-                ['key' => 'settings',      'label' => 'Pengaturan Toko',   'url' => route('admin.settings.edit')],
+            'sistem' => [
+                'label' => 'Sistem & Moderasi',
+                'items' => [
+                    ['key' => 'analytics',     'icon' => '📉', 'label' => 'Analitik',         'url' => route('admin.analytics')],
+                    ['key' => 'disputes',      'icon' => '⚖️', 'label' => 'Komplain & Retur', 'url' => route('admin.disputes.index')],
+                    ['key' => 'reports',       'icon' => '🚩', 'label' => 'Laporan Produk',   'url' => route('admin.reports.index')],
+                    ['key' => 'web-reports',   'icon' => '🌐', 'label' => 'Laporan Web',      'url' => route('admin.web-reports.index')],
+                    ['key' => 'notifications', 'icon' => '🔔', 'label' => 'Notifikasi',       'url' => route('admin.notifications')],
+                    ['key' => 'logs',          'icon' => '📜', 'label' => 'Log Aktivitas',    'url' => route('admin.logs.index')],
+                    ['key' => 'settings',      'icon' => '⚙️', 'label' => 'Pengaturan Toko',  'url' => route('admin.settings.edit')],
+                ],
             ],
         ];
 @endphp
@@ -78,64 +100,111 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        /* Collapsible Desktop Sidebar Rail */
+        @media (min-width: 1024px) {
+            body.sidebar-collapsed #desktop-sidebar { width: 4.5rem; }
+            body.sidebar-collapsed #dashboard-wrapper { padding-left: 4.5rem; }
+            body.sidebar-collapsed .sb-text,
+            body.sidebar-collapsed .sb-group-head { display: none !important; }
+            body.sidebar-collapsed .sb-group-list { display: block !important; }
+            body.sidebar-collapsed .sb-link { justify-content: center; padding-left: 0; padding-right: 0; }
+            body.sidebar-collapsed .sb-brand-row { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+            body.sidebar-collapsed .sb-brand-link { display: none; }
+        }
+    </style>
     @stack('head')
 </head>
 <body class="min-h-screen bg-canvas text-ink">
+    <script>
+        if (localStorage.getItem('sidebar_collapsed_{{ $role }}') === '1') {
+            document.body.classList.add('sidebar-collapsed');
+        }
+    </script>
     <a href="#dashboard-main" class="skip-link">Lewati ke konten utama</a>
 
-    {{-- Desktop Fixed Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-charcoal text-[#FAFAF9] lg:flex">
-        <div class="border-b border-charcoal-soft px-5 py-5">
-            <a href="{{ $isPartner ? route('partner.dashboard') : route('admin.dashboard') }}" class="flex items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-white uppercase">
-                <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
-                <span class="truncate">{{ $displayBrand }}</span>
+    {{-- Desktop Fixed Collapsible Sidebar --}}
+    <aside id="desktop-sidebar" class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-charcoal text-[#FAFAF9] transition-all duration-200 lg:flex">
+        <div class="sb-brand-row flex items-center justify-between gap-2 border-b border-charcoal-soft px-4 py-4">
+            <a href="{{ $isPartner ? route('partner.dashboard') : route('admin.dashboard') }}" class="sb-brand-link min-w-0 flex-1">
+                <span class="flex items-center gap-2 text-sm font-extrabold tracking-[0.14em] text-white uppercase">
+                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
+                    <span class="truncate">{{ $displayBrand }}</span>
+                </span>
+                <span class="mt-0.5 block truncate text-[11px] text-[#D6D3D1]">{{ $displayRole }}</span>
             </a>
-            <p class="mt-1 text-xs text-[#D6D3D1]">{{ $displayRole }}</p>
+
+            <button
+                type="button"
+                data-sidebar-collapse
+                onclick="toggleDesktopSidebar()"
+                title="Perkecil / Perluas Sidebar"
+                aria-label="Perkecil atau perluas sidebar"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-charcoal-soft bg-charcoal-soft/50 text-xs font-bold text-[#E7E5E4] transition-colors hover:bg-charcoal-soft hover:text-white"
+            >
+                <span id="sb-collapse-icon">«</span>
+            </button>
         </div>
 
-        <nav aria-label="Navigasi dashboard" class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            @foreach($navGroups as $groupLabel => $items)
-                <div>
-                    <p class="px-3 pb-1.5 text-[11px] font-bold tracking-widest text-[#A8A29E] uppercase">{{ $groupLabel }}</p>
-                    <div class="space-y-0.5">
-                        @foreach($items as $item)
+        <nav aria-label="Navigasi dashboard" class="flex-1 space-y-2 overflow-y-auto px-2.5 py-3">
+            @foreach($navGroups as $groupKey => $group)
+                @php
+                    $hasActive = collect($group['items'])->contains(fn($i) => $i['key'] === $active);
+                    $defaultOpen = $groupKey === 'utama' || $hasActive;
+                @endphp
+                <div data-nav-group="{{ $role }}_{{ $groupKey }}" class="border-b border-charcoal-soft/40 pb-2 last:border-0">
+                    <button
+                        type="button"
+                        onclick="toggleNavGroup('{{ $role }}_{{ $groupKey }}')"
+                        aria-expanded="{{ $defaultOpen ? 'true' : 'false' }}"
+                        class="sb-group-head flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[11px] font-bold tracking-widest text-[#A8A29E] uppercase transition-colors hover:text-white"
+                    >
+                        <span class="truncate">{{ $group['label'] }}</span>
+                        <span data-chevron class="text-[10px] transition-transform duration-150 {{ $defaultOpen ? '' : '-rotate-90' }}">▾</span>
+                    </button>
+
+                    <div data-group-items class="sb-group-list mt-1 space-y-0.5 {{ $defaultOpen ? '' : 'hidden' }}">
+                        @foreach($group['items'] as $item)
                             <a
                                 href="{{ $item['url'] }}"
-                                class="flex min-h-[40px] items-center rounded-lg px-3 text-sm font-medium transition-colors {{ $active === $item['key'] ? 'bg-accent font-semibold text-white' : 'text-[#E7E5E4] hover:bg-charcoal-soft hover:text-white' }}"
+                                title="{{ $item['label'] }}"
+                                class="sb-link flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $active === $item['key'] ? 'bg-accent font-semibold text-white' : 'text-[#E7E5E4] hover:bg-charcoal-soft hover:text-white' }}"
                             >
-                                {{ $item['label'] }}
+                                <span class="shrink-0 text-base leading-none" aria-hidden="true">{{ $item['icon'] }}</span>
+                                <span class="sb-text truncate">{{ $item['label'] }}</span>
                             </a>
                         @endforeach
                     </div>
                 </div>
             @endforeach
 
-            @if($isPartner && $partner)
-                <div class="border-t border-charcoal-soft pt-3">
-                    <a href="{{ route('partners.show', $partner->store_slug) }}" target="_blank" rel="noopener noreferrer" class="flex min-h-[40px] items-center rounded-lg px-3 text-sm font-medium text-[#D6D3D1] hover:bg-charcoal-soft hover:text-white">
-                        Lihat Toko Publik ↗
+            <div class="pt-1">
+                @if($isPartner && $partner)
+                    <a href="{{ route('partners.show', $partner->store_slug) }}" target="_blank" rel="noopener noreferrer" title="Lihat Toko Publik" class="sb-link flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-[#D6D3D1] hover:bg-charcoal-soft hover:text-white">
+                        <span aria-hidden="true">↗</span>
+                        <span class="sb-text truncate">Lihat Toko Publik</span>
                     </a>
-                </div>
-            @else
-                <div class="border-t border-charcoal-soft pt-3">
-                    <a href="{{ route('landing') }}" target="_blank" rel="noopener noreferrer" class="flex min-h-[40px] items-center rounded-lg px-3 text-sm font-medium text-[#D6D3D1] hover:bg-charcoal-soft hover:text-white">
-                        Lihat Storefront ↗
+                @else
+                    <a href="{{ route('landing') }}" target="_blank" rel="noopener noreferrer" title="Lihat Storefront" class="sb-link flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-[#D6D3D1] hover:bg-charcoal-soft hover:text-white">
+                        <span aria-hidden="true">↗</span>
+                        <span class="sb-text truncate">Lihat Storefront</span>
                     </a>
-                </div>
-            @endif
+                @endif
+            </div>
         </nav>
 
-        <div class="border-t border-charcoal-soft p-3">
+        <div class="border-t border-charcoal-soft p-2.5">
             <form method="POST" action="{{ $logoutRoute }}">
                 @csrf
-                <button type="submit" class="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-charcoal-soft bg-charcoal-soft/60 px-3 text-sm font-semibold text-[#E7E5E4] transition-colors hover:bg-accent hover:text-white">
-                    Keluar
+                <button type="submit" title="Keluar" class="sb-link flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-charcoal-soft bg-charcoal-soft/60 px-2.5 text-xs font-semibold text-[#E7E5E4] transition-colors hover:bg-accent hover:text-white">
+                    <span aria-hidden="true">⎋</span>
+                    <span class="sb-text">Keluar</span>
                 </button>
             </form>
         </div>
     </aside>
 
-    {{-- Mobile Slide-Over Sidebar --}}
+    {{-- Mobile Slide-Over Sidebar with Collapsible Groups --}}
     <div id="dashboard-mobile-drawer" data-drawer data-drawer-side="left" aria-hidden="true" class="fixed inset-0 z-50 hidden lg:hidden">
         <div data-drawer-backdrop class="fixed inset-0 bg-charcoal/60 backdrop-blur-xs"></div>
         <div data-drawer-panel class="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] -translate-x-full flex-col bg-charcoal text-[#FAFAF9] shadow-2xl transition-transform duration-200">
@@ -150,18 +219,26 @@
                     </svg>
                 </button>
             </div>
-            <nav aria-label="Navigasi mobile dashboard" class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-                @foreach($navGroups as $groupLabel => $items)
-                    <div>
-                        <p class="px-3 pb-1.5 text-[11px] font-bold tracking-widest text-[#A8A29E] uppercase">{{ $groupLabel }}</p>
-                        <div class="space-y-0.5">
-                            @foreach($items as $item)
-                                <a href="{{ $item['url'] }}" class="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium {{ $active === $item['key'] ? 'bg-accent font-semibold text-white' : 'text-[#E7E5E4] hover:bg-charcoal-soft hover:text-white' }}">
-                                    {{ $item['label'] }}
+            <nav aria-label="Navigasi mobile dashboard" class="flex-1 space-y-2 overflow-y-auto px-3 py-4">
+                @foreach($navGroups as $groupKey => $group)
+                    @php
+                        $hasActive = collect($group['items'])->contains(fn($i) => $i['key'] === $active);
+                        $defaultOpen = $groupKey === 'utama' || $hasActive;
+                    @endphp
+                    <details class="border-b border-charcoal-soft/40 pb-2 last:border-0" @open($defaultOpen)>
+                        <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-2.5 py-2 text-[11px] font-bold tracking-widest text-[#A8A29E] uppercase hover:text-white">
+                            <span>{{ $group['label'] }}</span>
+                            <span>▾</span>
+                        </summary>
+                        <div class="mt-1 space-y-0.5">
+                            @foreach($group['items'] as $item)
+                                <a href="{{ $item['url'] }}" class="flex min-h-[42px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium {{ $active === $item['key'] ? 'bg-accent font-semibold text-white' : 'text-[#E7E5E4] hover:bg-charcoal-soft hover:text-white' }}">
+                                    <span aria-hidden="true">{{ $item['icon'] }}</span>
+                                    <span>{{ $item['label'] }}</span>
                                 </a>
                             @endforeach
                         </div>
-                    </div>
+                    </details>
                 @endforeach
             </nav>
             <div class="border-t border-charcoal-soft p-3">
@@ -176,7 +253,7 @@
     </div>
 
     {{-- Main Wrapper --}}
-    <div class="flex min-h-screen flex-col lg:pl-64">
+    <div id="dashboard-wrapper" class="flex min-h-screen flex-col transition-all duration-200 lg:pl-64">
         {{-- Mobile Header --}}
         <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur-md lg:hidden">
             <button type="button" data-drawer-open="dashboard-mobile-drawer" aria-label="Buka menu dashboard" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink hover:bg-surface-muted">
@@ -215,7 +292,7 @@
                     </div>
                 @endif
                 @if($errors->any())
-                    <div role="alert" class="mb-5 rounded-xl border border-accent/30 bg-accent-tint px-4 py-3 text-sm text-accent">
+                    <div role="alert" class="mb-5 rounded-xl border border-accent/30 bg-accent-tint px-4 py-3 text-sm font-medium text-accent">
                         <p class="font-bold">Periksa kembali input berikut:</p>
                         <ul class="mt-1 list-disc space-y-0.5 pl-5">
                             @foreach($errors->all() as $error)
@@ -229,6 +306,56 @@
             </div>
         </main>
     </div>
+
+    <script>
+        (function () {
+            const roleKey = '{{ $role }}';
+            const collapseKey = 'sidebar_collapsed_' + roleKey;
+
+            function syncCollapseIcon() {
+                const icon = document.getElementById('sb-collapse-icon');
+                if (icon) {
+                    icon.textContent = document.body.classList.contains('sidebar-collapsed') ? '»' : '«';
+                }
+            }
+
+            window.toggleDesktopSidebar = function () {
+                const collapsed = document.body.classList.toggle('sidebar-collapsed');
+                localStorage.setItem(collapseKey, collapsed ? '1' : '0');
+                syncCollapseIcon();
+            };
+
+            window.toggleNavGroup = function (groupId) {
+                const wrap = document.querySelector(`[data-nav-group="${groupId}"]`);
+                if (!wrap) return;
+                const list = wrap.querySelector('[data-group-items]');
+                const btn = wrap.querySelector('.sb-group-head');
+                const chev = wrap.querySelector('[data-chevron]');
+                const willHide = !list.classList.contains('hidden');
+                list.classList.toggle('hidden', willHide);
+                if (btn) btn.setAttribute('aria-expanded', willHide ? 'false' : 'true');
+                if (chev) chev.classList.toggle('-rotate-90', willHide);
+                localStorage.setItem('nav_group_' + groupId, willHide ? '0' : '1');
+            };
+
+            // Restore persisted group expand/collapse states (always keep active group open)
+            document.querySelectorAll('[data-nav-group]').forEach(wrap => {
+                const id = wrap.getAttribute('data-nav-group');
+                const saved = localStorage.getItem('nav_group_' + id);
+                const hasActive = wrap.querySelector('.bg-accent') !== null;
+                if (saved === null || hasActive) return;
+                const list = wrap.querySelector('[data-group-items]');
+                const btn = wrap.querySelector('.sb-group-head');
+                const chev = wrap.querySelector('[data-chevron]');
+                const isClosed = saved === '0';
+                list.classList.toggle('hidden', isClosed);
+                if (btn) btn.setAttribute('aria-expanded', isClosed ? 'false' : 'true');
+                if (chev) chev.classList.toggle('-rotate-90', isClosed);
+            });
+
+            syncCollapseIcon();
+        })();
+    </script>
 
     @stack('scripts')
 </body>

@@ -37,31 +37,37 @@
                     <p class="mt-1.5 text-[11px] text-ink-muted">{{ $doneQuests }}/{{ $totalQuests }} misi selesai</p>
                 </div>
 
-                <nav aria-label="Menu profil" class="mt-5 space-y-1 border-t border-border pt-4">
-                    @php
-                        $tabs = [
-                            'profile'   => ['label' => '👤 Informasi Akun',  'count' => null],
-                            'addresses' => ['label' => '📍 Buku Alamat',      'count' => $addresses->count()],
-                            'orders'    => ['label' => '📦 Pesanan Terbaru',  'count' => $recentOrders->count()],
-                            'following' => ['label' => '🏪 Toko Diikuti',     'count' => $followedPartners->count()],
-                            'quests'    => ['label' => '🏆 Misi & Badges',    'count' => $badges->count()],
-                            'activity'  => ['label' => '⚡ Riwayat Poin',     'count' => null],
-                        ];
-                    @endphp
-                    @foreach($tabs as $key => $meta)
-                        <button
-                            type="button"
-                            data-tab-btn="{{ $key }}"
-                            onclick="switchProfileTab('{{ $key }}')"
-                            class="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-bold transition-colors {{ $tab === $key ? 'bg-accent-tint text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink' }}"
-                        >
-                            <span>{{ $meta['label'] }}</span>
-                            @if($meta['count'] !== null)
-                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-ink">{{ $meta['count'] }}</span>
-                            @endif
-                        </button>
-                    @endforeach
-                </nav>
+                <details open class="mt-5 border-t border-border pt-4">
+                    <summary class="flex cursor-pointer list-none items-center justify-between px-3 pb-2 text-[11px] font-bold tracking-widest text-ink-muted uppercase hover:text-ink">
+                        <span>Menu Akun</span>
+                        <span>▾</span>
+                    </summary>
+                    <nav aria-label="Menu profil" class="space-y-1">
+                        @php
+                            $tabs = [
+                                'profile'   => ['label' => '👤 Informasi Akun',  'count' => null],
+                                'addresses' => ['label' => '📍 Buku Alamat',      'count' => $addresses->count()],
+                                'orders'    => ['label' => '📦 Pesanan Terbaru',  'count' => $recentOrders->count()],
+                                'following' => ['label' => '🏪 Toko Diikuti',     'count' => $followedPartners->count()],
+                                'quests'    => ['label' => '🏆 Misi & Badges',    'count' => $badges->count()],
+                                'activity'  => ['label' => '⚡ Riwayat Poin',     'count' => null],
+                            ];
+                        @endphp
+                        @foreach($tabs as $key => $meta)
+                            <button
+                                type="button"
+                                data-tab-btn="{{ $key }}"
+                                onclick="switchProfileTab('{{ $key }}')"
+                                class="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-bold transition-colors {{ $tab === $key ? 'bg-accent-tint text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink' }}"
+                            >
+                                <span>{{ $meta['label'] }}</span>
+                                @if($meta['count'] !== null)
+                                    <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-ink">{{ $meta['count'] }}</span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </nav>
+                </details>
 
                 <div class="mt-4 space-y-1 border-t border-border pt-4 text-xs font-semibold">
                     <a href="{{ route('orders.index') }}" class="block rounded-lg px-3 py-2 text-ink-muted hover:bg-surface-muted hover:text-ink">Semua Pesanan →</a>

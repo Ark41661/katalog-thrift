@@ -12,14 +12,18 @@
     $memberUser = auth('member')->user() ?? auth()->user();
     $cartBadgeCount = $memberUser ? (int) \App\Models\Cart::where('user_id', $memberUser->id)->sum('quantity') : 0;
     $unreadNotifCount = $memberUser ? (int) $memberUser->unreadNotifications()->count() : 0;
-    $navLinks = [
-        ['key' => 'katalog',   'label' => 'Katalog',    'url' => route('catalog.index')],
-        ['key' => 'lookbook',  'label' => 'Lookbook',   'url' => route('catalog.lookbook')],
-        ['key' => 'editorial', 'label' => 'Editorial',  'url' => route('articles.index')],
-        ['key' => 'komunitas', 'label' => 'Komunitas',  'url' => route('community.index')],
-        ['key' => 'mitra',     'label' => 'Toko Mitra', 'url' => route('partners.index')],
-        ['key' => 'tentang',   'label' => 'Tentang',    'url' => route('catalog.about')],
+    $primaryNavLinks = [
+        ['key' => 'katalog',  'label' => 'Katalog',    'url' => route('catalog.index')],
+        ['key' => 'lookbook', 'label' => 'Lookbook',   'url' => route('catalog.lookbook')],
+        ['key' => 'mitra',    'label' => 'Toko Mitra', 'url' => route('partners.index')],
     ];
+    $moreNavLinks = [
+        ['key' => 'editorial', 'label' => 'Editorial', 'url' => route('articles.index')],
+        ['key' => 'komunitas', 'label' => 'Komunitas', 'url' => route('community.index')],
+        ['key' => 'tentang',   'label' => 'Tentang',   'url' => route('catalog.about')],
+        ['key' => 'laporkan',  'label' => 'Laporkan',  'url' => route('web-report.create')],
+    ];
+    $navLinks = array_merge($primaryNavLinks, array_slice($moreNavLinks, 0, 3));
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -73,9 +77,9 @@
                 </a>
             </div>
 
-            {{-- Desktop Navigation --}}
+            {{-- Minimalist Desktop Navigation (Primary + Collapsible "Lainnya") --}}
             <nav aria-label="Navigasi utama" class="hidden items-center gap-1 lg:flex">
-                @foreach($navLinks as $link)
+                @foreach($primaryNavLinks as $link)
                     <a
                         href="{{ $link['url'] }}"
                         class="rounded-lg px-3 py-2 text-sm font-semibold transition-colors {{ $activeNav === $link['key'] ? 'bg-accent-tint text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink' }}"
@@ -83,12 +87,23 @@
                         {{ $link['label'] }}
                     </a>
                 @endforeach
-                <a
-                    href="{{ route('web-report.create') }}"
-                    class="rounded-lg px-3 py-2 text-xs font-semibold text-accent/90 transition-colors hover:bg-accent-tint hover:text-accent"
-                >
-                    Laporkan
-                </a>
+
+                <details class="relative" data-public-dropdown>
+                    <summary class="flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink">
+                        <span>Lainnya</span>
+                        <span class="text-[10px]">▾</span>
+                    </summary>
+                    <div class="absolute right-0 z-50 mt-1.5 w-44 rounded-xl border border-border bg-surface p-1.5 shadow-xl">
+                        @foreach($moreNavLinks as $link)
+                            <a
+                                href="{{ $link['url'] }}"
+                                class="block rounded-lg px-3 py-2 text-xs font-semibold transition-colors {{ $activeNav === $link['key'] ? 'bg-accent-tint text-accent' : 'text-ink hover:bg-surface-muted' }}"
+                            >
+                                {{ $link['label'] }}
+                            </a>
+                        @endforeach
+                    </div>
+                </details>
             </nav>
 
             {{-- Right Actions --}}
@@ -130,16 +145,25 @@
                             </span>
                         @endif
                     </a>
-                    <a href="{{ route('member.profile') }}" class="hidden min-h-[44px] items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted sm:inline-flex">
-                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">{{ strtoupper(mb_substr($memberUser->name ?? 'M', 0, 1)) }}</span>
-                        <span class="max-w-[96px] truncate">{{ $memberUser->name }}</span>
-                    </a>
-                    <form method="POST" action="{{ route('member.logout') }}" class="hidden md:inline-flex">
-                        @csrf
-                        <button type="submit" class="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink">
-                            Keluar
-                        </button>
-                    </form>
+                    {{-- Minimalist Collapsible Account Dropdown --}}
+                    <details class="relative hidden sm:block" data-public-dropdown>
+                        <summary class="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
+                            <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">{{ strtoupper(mb_substr($memberUser->name ?? 'M', 0, 1)) }}</span>
+                            <span class="max-w-[96px] truncate">{{ $memberUser->name }}</span>
+                            <span class="text-[10px] text-ink-muted">▾</span>
+                        </summary>
+                        <div class="absolute right-0 z-50 mt-1.5 w-48 rounded-xl border border-border bg-surface p-1.5 text-xs font-semibold shadow-xl">
+                            <a href="{{ route('member.profile') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">👤 Profil & Alamat</a>
+                            <a href="{{ route('orders.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">📦 Pesanan Saya</a>
+                            <a href="{{ route('wishlist.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">♡ Wishlist & Outfit</a>
+                            <a href="{{ route('member.chat.index') }}" class="block rounded-lg px-3 py-2 text-ink hover:bg-surface-muted">💬 Chat Toko</a>
+                            <div class="my-1 border-t border-border"></div>
+                            <form method="POST" action="{{ route('member.logout') }}">
+                                @csrf
+                                <button type="submit" class="block w-full rounded-lg px-3 py-2 text-left text-accent hover:bg-accent-tint">Keluar</button>
+                            </form>
+                        </div>
+                    </details>
                 @else
                     <a href="{{ route('member.login') }}" class="inline-flex min-h-[44px] items-center rounded-lg border border-border-strong bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted">
                         Masuk
@@ -290,6 +314,14 @@
             </div>
         </div>
     </footer>
+
+    <script>
+        document.addEventListener('click', (e) => {
+            document.querySelectorAll('details[data-public-dropdown][open]').forEach(el => {
+                if (!el.contains(e.target)) el.removeAttribute('open');
+            });
+        });
+    </script>
 
     @stack('scripts')
 </body>

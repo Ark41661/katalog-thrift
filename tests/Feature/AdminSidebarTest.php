@@ -38,6 +38,7 @@ class AdminSidebarTest extends TestCase
             'admin.reports.index',
             'admin.web-reports.index',
             'admin.notifications',
+            'admin.logs.index',
         ];
 
         $failures = [];

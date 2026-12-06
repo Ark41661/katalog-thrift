@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAdminAuthenticated;
 use App\Http\Middleware\EnsureMemberAuthenticated;
 use App\Http\Middleware\EnsurePartnerAuthenticated;
+use App\Http\Middleware\LogActivityMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'webhooks/midtrans',
+        ]);
+
+        $middleware->web(append: [
+            LogActivityMiddleware::class,
         ]);
 
         $middleware->alias([

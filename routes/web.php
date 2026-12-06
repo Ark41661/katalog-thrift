@@ -320,6 +320,9 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         Route::get('/komplain', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'index'])->name('admin.disputes.index');
         Route::put('/komplain/{dispute}/resolve', [\App\Http\Controllers\Admin\AdminDisputeController::class, 'resolve'])->name('admin.disputes.resolve');
 
+        // Log Aktivitas & Akses
+        Route::get('/log-aktivitas', [\App\Http\Controllers\Admin\AdminAccessLogController::class, 'index'])->name('admin.logs.index');
+
         // Badges Management
         Route::get('/badges', [AdminBadgeController::class, 'index'])->name('admin.badges');
         Route::post('/badges', [AdminBadgeController::class, 'store'])->name('admin.badges.store');
