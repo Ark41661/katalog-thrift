@@ -82,7 +82,6 @@ PROMPT;
                     ],
                 ]],
                 'generationConfig' => [
-                    'temperature'      => 0.3,
                     'responseMimeType' => 'application/json',
                 ],
             ];
@@ -410,7 +409,6 @@ PROMPT;
             $data = $this->postGemini([
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [
-                    'temperature'      => 0.4,
                     'responseMimeType' => 'application/json',
                 ],
             ]);
@@ -677,7 +675,6 @@ PROMPT;
             $data = $this->postGemini([
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [
-                    'temperature'      => 0.3,
                     'responseMimeType' => 'application/json',
                 ],
             ]);
@@ -1033,7 +1030,7 @@ PROMPT;
 
                 $data = $this->postGemini([
                     'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['temperature' => 0.3, 'responseMimeType' => 'application/json'],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
                 ]);
 
                 if (is_array($data) && !empty($data['summary'])) {
@@ -1164,7 +1161,7 @@ PROMPT;
 
                 $data = $this->postGemini([
                     'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['temperature' => 0.2, 'responseMimeType' => 'application/json'],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
                 ]);
 
                 if (is_array($data) && !empty($data['recommendation'])) {
@@ -1264,7 +1261,7 @@ PROMPT;
     private function postGemini(array $payload): ?array
     {
         $apiKey = (string) config('services.gemini.api_key');
-        $model = (string) config('services.gemini.model', 'gemini-2.0-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.6-flash');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($apiKey);
 
         $response = Http::timeout(15)->post($url, $payload);
