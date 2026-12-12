@@ -140,4 +140,75 @@ class AiAssistantController extends Controller
             'data' => $this->ai->triageDispute($dispute),
         ]);
     }
+
+    /**
+     * Stage 3 (Minggu 5 UMKM): Public Storefront FAQ & Shopping Assistant.
+     */
+    public function faqAssistant(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'question' => ['required', 'string', 'min:3', 'max:300'],
+        ]);
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->answerStorefrontAssistant($data['question']),
+        ]);
+    }
+
+    /**
+     * Stage 3 (Minggu 5 UMKM): Partner AI Promo Caption Generator (Instagram/TikTok/WhatsApp).
+     */
+    public function partnerPromoCaption(Request $request, Product $product): JsonResponse
+    {
+        $partner = auth('partner')->user()?->partner;
+        abort_if(!$partner || $product->partner_id !== $partner->id, 403);
+
+        $data = $request->validate([
+            'platform' => ['nullable', 'in:instagram,tiktok,whatsapp'],
+            'tone'     => ['nullable', 'in:santai,persuasif,profesional'],
+        ]);
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->generatePromoCaption(
+                $product,
+                $data['platform'] ?? 'instagram',
+                $data['tone'] ?? 'santai'
+            ),
+        ]);
+    }
+
+    /**
+     * Stage 3 (Minggu 3 & 5): Partner AI Business Insight from the 5 sales metrics.
+     */
+    public function partnerSalesInsights(): JsonResponse
+    {
+        $partner = auth('partner')->user()?->partner;
+        abort_if(!$partner, 403);
+
+        $insights = \App\Http\Controllers\Partner\PartnerAnalyticsController::buildSalesInsights($partner->id);
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->analyzeSalesInsights($insights, $partner->store_name),
+        ]);
+    }
+
+    /**
+     * Stage 3 (Minggu 3 & 5): Admin AI Business Insight from platform-wide 5 sales metrics.
+     */
+    public function adminSalesInsights(Request $request): JsonResponse
+    {
+        $insights = \App\Http\Controllers\Partner\PartnerAnalyticsController::buildSalesInsights(
+            null,
+            $request->input('date_from'),
+            $request->input('date_to')
+        );
+
+        return response()->json([
+            'ok'   => true,
+            'data' => $this->ai->analyzeSalesInsights($insights, 'Platform ThriftHub'),
+        ]);
+    }
 }

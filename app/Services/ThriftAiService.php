@@ -1391,6 +1391,301 @@ PROMPT;
         ];
     }
 
+    // ─── 9. AI DATA INSIGHT BISNIS UMKM (MINGGU 3 & 5) ────────────────────
+
+    public function analyzeSalesInsights(array $insights, string $scopeName = 'Toko Anda'): array
+    {
+        $categories = collect($insights['salesByCategory'] ?? []);
+        $topQty = collect($insights['topProductsByQty'] ?? []);
+        $topVal = collect($insights['topProductsByValue'] ?? []);
+        $daily = collect($insights['dailyTrend'] ?? []);
+        $customers = collect($insights['topCustomers'] ?? []);
+
+        $totalRevenue = (float) $categories->sum('total_sales');
+        $totalUnits = (int) $categories->sum('total_qty');
+
+        if ($totalRevenue <= 0 && $totalUnits <= 0) {
+            return [
+                'engine'           => 'smart_local',
+                'highlight_metric' => 'Belum ada transaksi berbayar',
+                'summary'          => "{$scopeName} belum memiliki transaksi berbayar pada periode ini. Mulai dorong konversi dengan melengkapi ukuran (cm), mengaktifkan status sudah dicuci, dan membuat konten promosi sosmed.",
+                'recommendations'  => [
+                    'Unggah minimal 5–10 item kategori populer (Hoodie, Jaket, atau Kemeja) dengan foto terang.',
+                    'Gunakan fitur AI Generator Caption Promosi untuk membagikan produk unggulan ke Instagram & TikTok.',
+                    'Aktifkan respon cepat pada fitur Tawar Harga (Make an Offer) agar pembeli pertama cepat closing.',
+                ],
+            ];
+        }
+
+        $topCat = $categories->first();
+        $topItemVal = $topVal->first();
+        $topItemQty = $topQty->first();
+        $topCust = $customers->first();
+        $peakDay = $daily->sortByDesc('total_sales')->first();
+
+        $topCatShare = ($topCat && $totalRevenue > 0)
+            ? round(($topCat['total_sales'] / $totalRevenue) * 100, 1)
+            : 0.0;
+
+        if ($this->hasGeminiKey()) {
+            try {
+                $digest = json_encode([
+                    'scope'               => $scopeName,
+                    'total_revenue'       => $totalRevenue,
+                    'total_units'         => $totalUnits,
+                    'sales_by_category'   => $categories->take(5)->all(),
+                    'top_products_by_qty' => $topQty->take(5)->all(),
+                    'top_products_value'  => $topVal->take(5)->all(),
+                    'daily_trend_count'   => $daily->count(),
+                    'peak_day'            => $peakDay,
+                    'top_customers'       => $customers->take(3)->map(fn($c) => [
+                        'name'         => $c['name'],
+                        'transactions' => $c['transactions'],
+                        'total_spent'  => $c['total_spent'],
+                    ])->all(),
+                ], JSON_UNESCAPED_UNICODE);
+
+                $prompt = "Kamu adalah konsultan bisnis & data analyst khusus UMKM fashion thrift Indonesia.\n"
+                    . "Analisa ringkasan 5 metrik transaksi berikut secara objektif tanpa mengarang angka di luar data:\n{$digest}\n"
+                    . 'Kembalikan HANYA JSON valid: {"highlight_metric":"1 frasa sorotan utama singkat","summary":"2 kalimat ringkasan performa berbasis angka nyata","recommendations":["rekomendasi aksi 1 (stok/kategori)","rekomendasi aksi 2 (promo/bundling)","rekomendasi aksi 3 (retensi pelanggan)"]}';
+
+                $data = $this->postGemini([
+                    'contents'         => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
+                ]);
+
+                if (is_array($data) && !empty($data['summary']) && !empty($data['recommendations'])) {
+                    return [
+                        'engine'           => 'gemini',
+                        'highlight_metric' => Str::limit(trim((string) ($data['highlight_metric'] ?? ($topCat['label'] ?? 'Performa Positif'))), 90, ''),
+                        'summary'          => trim((string) $data['summary']),
+                        'recommendations'  => array_values(array_slice(array_map('strval', (array) $data['recommendations']), 0, 3)),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini sales insight fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $topCatName = $topCat['label'] ?? 'Produk Utama';
+        $topCatSalesFmt = 'Rp ' . number_format((float) ($topCat['total_sales'] ?? 0), 0, ',', '.');
+        $totalRevFmt = 'Rp ' . number_format($totalRevenue, 0, ',', '.');
+
+        $summary = "{$scopeName} membukukan omzet bersih berbayar {$totalRevFmt} ({$totalUnits} item terjual). "
+            . "Kategori terkuat saat ini adalah {$topCatName} dengan kontribusi {$topCatShare}% ({$topCatSalesFmt})"
+            . ($topItemVal ? " dan produk penyumbang nilai tertinggi: {$topItemVal['name']}." : '.');
+
+        $recs = [
+            "Perbanyak kurasi stok di kategori {$topCatName} (kontribusi {$topCatShare}% omzet) dengan variasi ukuran L/XL yang paling cepat laku.",
+            $topItemQty
+                ? "Buat paket bundling atau promo lintas-kategori bersama item terlaris ({$topItemQty['name']}) untuk menaikkan nilai rata-rata keranjang."
+                : 'Coba strategi bundling atasan + bawahan dengan voucher potongan agar nilai transaksi per order meningkat.',
+            $topCust
+                ? "Jaga retensi pelanggan paling aktif seperti {$topCust['name']} ({$topCust['transactions']} transaksi) lewat kabar New Arrival lebih awal di chat."
+                : 'Dorong repeat order pembeli lama dengan menginformasikan stok baru yang sudah dicuci via fitur pengikut toko.',
+        ];
+
+        return [
+            'engine'           => 'smart_local',
+            'highlight_metric' => "Kategori Terkuat: {$topCatName} ({$topCatShare}%)",
+            'summary'          => $summary,
+            'recommendations'  => $recs,
+        ];
+    }
+
+    // ─── 10. AI GENERATOR KONTEN PROMOSI INSTAN UMKM (MINGGU 5) ───────────
+
+    public function generatePromoCaption(Product $product, string $platform = 'instagram', string $tone = 'santai'): array
+    {
+        $product->loadMissing('partner');
+        $platform = in_array($platform, ['instagram', 'tiktok', 'whatsapp'], true) ? $platform : 'instagram';
+        $tone = in_array($tone, ['santai', 'persuasif', 'profesional'], true) ? $tone : 'santai';
+
+        $priceFmt = 'Rp ' . number_format((float) $product->price, 0, ',', '.');
+        $washedText = $product->is_washed ? 'Sudah dicuci & wangi, siap langsung pakai' : 'Kondisi terawat';
+        $measureText = ($product->chest_cm || $product->length_cm)
+            ? 'LD ' . ($product->chest_cm ?: '-') . ' cm / P ' . ($product->length_cm ?: '-') . ' cm'
+            : 'Ukuran ' . ($product->size ?: 'All Size');
+        $storeName = $product->partner?->store_name ?? 'ThriftHub';
+        $productUrl = route('catalog.show', $product->slug);
+
+        if ($this->hasGeminiKey()) {
+            try {
+                $prompt = "Kamu adalah copywriter media sosial spesialis UMKM fashion thrift Indonesia.\n"
+                    . "Buatkan konten promosi siap unggah untuk platform {$platform} dengan gaya bahasa {$tone} untuk produk thrift nyata berikut:\n"
+                    . "- Nama: {$product->name}\n"
+                    . "- Brand: " . ($product->brand ?: 'Vintage Pilihan') . "\n"
+                    . "- Harga: {$priceFmt}\n"
+                    . "- Ukuran: {$product->size} ({$measureText})\n"
+                    . "- Kondisi: {$product->condition} ({$washedText})\n"
+                    . "- Toko: {$storeName} di ThriftHub\n"
+                    . "- Tautan: {$productUrl}\n"
+                    . 'Kembalikan HANYA JSON valid: {"hook":"1 kalimat pembuka mencuri perhatian","caption":"isi caption 2-4 kalimat natural bahasa Indonesia dengan info penting produk","cta":"1 kalimat ajakan beli / nego cepat karena stok cuma 1","hashtags":["#ThriftHub","#ThriftIndonesia","...6-8 hashtag relevan"]}';
+
+                $data = $this->postGemini([
+                    'contents'         => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
+                ]);
+
+                if (is_array($data) && !empty($data['caption'])) {
+                    $hook = trim((string) ($data['hook'] ?? 'Stok cuma 1, siapa cepat dia dapat!'));
+                    $caption = trim((string) $data['caption']);
+                    $cta = trim((string) ($data['cta'] ?? "Langsung cek & nego aman di ThriftHub: {$productUrl}"));
+                    $hashtags = array_values(array_slice(array_filter(array_map(function ($h) {
+                        $h = trim((string) $h);
+                        return $h !== '' ? (str_starts_with($h, '#') ? $h : '#' . ltrim($h, '#')) : null;
+                    }, (array) ($data['hashtags'] ?? []))), 0, 8));
+
+                    if (empty($hashtags)) {
+                        $hashtags = ['#ThriftHub', '#ThriftIndonesia', '#PrelovedFashion', '#OOTDKampus'];
+                    }
+
+                    $fullCopy = "{$hook}\n\n{$caption}\n\n{$cta}\n\n" . implode(' ', $hashtags);
+
+                    return [
+                        'engine'    => 'gemini',
+                        'platform'  => $platform,
+                        'tone'      => $tone,
+                        'hook'      => $hook,
+                        'caption'   => $caption,
+                        'cta'       => $cta,
+                        'hashtags'  => $hashtags,
+                        'full_copy' => $fullCopy,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini promo caption fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $brandTag = preg_replace('/[^A-Za-z0-9]/', '', (string) ($product->brand ?: 'Thrift'));
+        $typeTag = ucfirst(preg_replace('/[^A-Za-z0-9]/', '', (string) ($product->product_type ?: 'Fashion')));
+
+        $hook = match ($platform) {
+            'tiktok'   => "POV: Nemu {$product->name} kondisi {$product->condition} cuma {$priceFmt} — stok cuma 1!",
+            'whatsapp' => "Halo kak! Stok baru mendarat di {$storeName}: {$product->name} ({$priceFmt})!",
+            default    => "Cuma ada 1 di {$storeName}! {$product->name} siap bikin outfit harianmu makin standout.",
+        };
+
+        $caption = match ($tone) {
+            'profesional' => "Hadir koleksi terkurasi {$product->name} dari {$storeName}. Detail ukuran jelas ({$measureText}), kondisi {$product->condition}, dan {$washedText}. Harga resmi {$priceFmt} — fitur tawar harga tersedia langsung di ThriftHub.",
+            'persuasif'   => "Jangan sampai keduluan yang lain! {$product->name} ukuran {$product->size} ({$measureText}) ini kondisinya {$product->condition} dan {$washedText}. Dengan {$priceFmt} saja, kamu sudah dapat item ori thrift yang jarang ada kembarannya!",
+            default       => "Lagi cari outfit kece tapi tetap ramah kantong mahasiswa? Cek {$product->name} ini: size {$product->size} ({$measureText}), kondisi {$product->condition}, {$washedText}. Harganya cuma {$priceFmt} dan masih bisa nego sopan langsung di chat!",
+        };
+
+        $cta = match ($platform) {
+            'tiktok'   => "Klik link di bio / cek langsung sebelum sold out: {$productUrl}",
+            'whatsapp' => "Mau langsung checkout atau tawar harga aman? Klik di sini ya kak: {$productUrl}",
+            default    => "Minat? Langsung cek detail & checkout aman (bisa COD / Transfer / Nego) di {$productUrl}",
+        };
+
+        $hashtags = array_values(array_unique(array_filter([
+            '#ThriftHub',
+            '#ThriftIndonesia',
+            '#' . ($brandTag ?: 'VintageThrift') . 'Second',
+            '#Thrift' . ($typeTag ?: 'Wear'),
+            '#OOTDMahasiswa',
+            '#SustainableFashion',
+            '#PrelovedBerkualitas',
+        ])));
+
+        $fullCopy = "{$hook}\n\n{$caption}\n\n{$cta}\n\n" . implode(' ', $hashtags);
+
+        return [
+            'engine'    => 'smart_local',
+            'platform'  => $platform,
+            'tone'      => $tone,
+            'hook'      => $hook,
+            'caption'   => $caption,
+            'cta'       => $cta,
+            'hashtags'  => $hashtags,
+            'full_copy' => $fullCopy,
+        ];
+    }
+
+    // ─── 11. ASISTEN BELANJA & FAQ CEPAT 24 JAM (MINGGU 5) ────────────────
+
+    public function answerStorefrontAssistant(string $question): array
+    {
+        $cleanQ = trim($question);
+        $lower = strtolower($cleanQ);
+
+        $activeCount = Product::where('is_active', true)->where('is_sold', false)->where('stock', '>', 0)->count();
+        $washedCount = Product::where('is_active', true)->where('is_sold', false)->where('stock', '>', 0)->where('is_washed', true)->count();
+        $partnerCount = Partner::where('status', 'approved')->count();
+
+        $suggestStylist = (bool) preg_match('/(outfit|padu padan|rekomendasi|cariin|carikan|budget|kuliah|ngantor|streetwear|vintage)/i', $lower);
+
+        $topic = 'Panduan Belanja ThriftHub';
+        $quickLinks = [
+            ['label' => 'Jelajahi Katalog', 'url' => route('catalog.index')],
+        ];
+
+        if (preg_match('/(nego|tawar|diskon|murah|offer)/i', $lower)) {
+            $topic = 'Cara Tawar Harga (Make an Offer)';
+            $localAnswer = 'Di ThriftHub kamu bisa menawar harga secara resmi langsung di dalam aplikasi: buka halaman produk → klik "Chat Toko" → masukkan harga tawaran di kotak Tawar Harga. Jika penjual menyetujui, klik "Checkout Harga Deal" maka harga kesepakatan otomatis terpasang sekali pakai di halaman Checkout (dan tetap bisa digabung dengan Voucher Promo).';
+        } elseif (preg_match('/(ongkir|cod|kirim|ekspedisi|kurir|resi|antar)/i', $lower)) {
+            $topic = 'Pengiriman, Ongkir & COD';
+            $localAnswer = 'Ongkir dihitung otomatis dari kota asal masing-masing toko mitra (jika belanja dari 2 toko sekaligus, pesanan otomatis dipecah per toko agar pelacakan resi jelas). Layanan COD (Bayar di Tempat) tersedia otomatis untuk alamat dalam zona dekat, sedangkan luar kota tersedia ekspedisi dengan nomor resi resmi.';
+        } elseif (preg_match('/(cuci|laundry|bersih|bau|minus|cacat|kondisi)/i', $lower)) {
+            $topic = 'Kebersihan & Kondisi Produk Thrift';
+            $localAnswer = "Saat ini tersedia {$washedCount} dari {$activeCount} produk aktif yang berstatus \"Sudah Dicuci / Siap Pakai\". Setiap produk juga wajib mencantumkan rating kondisi (misal 9/10), galeri multi-foto, serta catatan minus jujur bila ada agar kamu belanja tanpa ragu.";
+            $quickLinks[] = ['label' => 'Filter Sudah Dicuci', 'url' => route('catalog.index', ['washed' => 1])];
+        } elseif (preg_match('/(ukuran|size|ld|lingkar dada|panjang|kekecilan|kebesaran|fit)/i', $lower)) {
+            $topic = 'Cek Kecocokan Ukuran (AI Fit Advisor)';
+            $localAnswer = 'Karena ukuran thrift impor sering berbeda dengan ukuran lokal, ThriftHub mencantumkan ukuran pasti Lingkar Dada (LD) & Panjang (P) dalam sentimeter di setiap detail produk. Kamu juga bisa memakai fitur "AI Fit Advisor" di halaman detail produk — cukup masukkan tinggi & berat badan untuk langsung melihat kecocokannya.';
+        } elseif (preg_match('/(bayar|transfer|midtrans|refund|komplain|batal|dispute|aman|tipu)/i', $lower)) {
+            $topic = 'Pembayaran Aman, Pembatalan & Komplain';
+            $localAnswer = 'Pembayaran di ThriftHub (Transfer Bank + unggah bukti, COD zona dekat, atau Midtrans) ditampung aman oleh platform sebelum dicairkan ke toko mitra. Pesanan berstatus Pending dapat dibatalkan kapan saja (stok otomatis kembali), dan bila barang diterima tidak sesuai deskripsi, kamu dapat mengajukan Komplain/Dispute berlampiran foto bukti untuk ditinjau Admin.';
+        } elseif (preg_match('/(mitra|jual|buka toko|daftar toko|komisi|pencairan|payout)/i', $lower)) {
+            $topic = 'Gabung Mitra Toko UMKM';
+            $localAnswer = "Saat ini sudah ada {$partnerCount} toko thrift terverifikasi di ThriftHub. Mitra mendapatkan fitur AI Auto-Listing dari foto, AI Generator Caption Promosi, AI Saran Batas Nego, Analitik 5 Insight + Ekspor CSV, serta pencairan dana transparan (minimal Rp 50.000 dengan komisi platform 5% per transaksi sukses).";
+            $quickLinks[] = ['label' => 'Daftar Mitra Toko', 'url' => route('partner.register')];
+        } elseif ($suggestStylist) {
+            $topic = 'Rekomendasi Outfit & Budget';
+            $localAnswer = "Untuk mencarikan kombinasi outfit sesuai gaya, ukuran, dan budget dari {$activeCount} produk aktif kami, langsung gunakan tab \"AI Stylist (Teks)\" di sebelah kiri ya — AI akan langsung merangkai paket produk asli dari katalog ThriftHub!";
+        } else {
+            $localAnswer = "Halo! Saya Asisten Belanja ThriftHub. Saat ini tersedia {$activeCount} item thrift aktif ({$washedCount} sudah dicuci) dari {$partnerCount} toko terverifikasi. Kamu bisa bertanya seputar cara tawar harga (nego), ongkir & COD, cek ukuran cm, jaminan kebersihan, pembayaran/komplain, atau cara daftar menjadi mitra toko.";
+        }
+
+        if ($this->hasGeminiKey()) {
+            try {
+                $prompt = "Kamu adalah Asisten Layanan Pelanggan 24 Jam (CS) ramah untuk platform marketplace fashion thrift Indonesia bernama ThriftHub.\n"
+                    . "Fakta sistem resmi ThriftHub (jangan mengarang fitur di luar ini):\n"
+                    . "- Total produk aktif: {$activeCount} ({$washedCount} sudah dicuci), mitra terverifikasi: {$partnerCount}.\n"
+                    . "- Fitur pembeli: Filter Sudah Dicuci, ukuran LD/P (cm), AI Fit Advisor, AI Stylist (cari outfit budget), Visual Search (cari dari foto), Tawar Harga resmi (Make an Offer) di chat yg langsung berlaku 1x di checkout, COD zona dekat, Transfer Bank (+ bukti), Voucher Promo, Komplain/Dispute + Refund.\n"
+                    . "- Fitur mitra UMKM: AI Auto-Listing dari foto, AI Caption Promo sosmed, AI Saran Batas Nego, Analitik 5 Insight + Ekspor CSV, Pencairan Dana (min Rp 50.000, komisi platform 5%).\n"
+                    . "Pertanyaan pengguna: \"{$cleanQ}\"\n"
+                    . 'Jawab ramah, ringkas (2-3 kalimat bahasa Indonesia), dan akurat. Kembalikan HANYA JSON valid: {"topic":"judul topik singkat","answer":"jawaban ramah & jelas"}';
+
+                $data = $this->postGemini([
+                    'contents'         => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
+                ]);
+
+                if (is_array($data) && !empty($data['answer'])) {
+                    return [
+                        'engine'          => 'gemini',
+                        'topic'           => Str::limit(trim((string) ($data['topic'] ?? $topic)), 80, ''),
+                        'answer'          => trim((string) $data['answer']),
+                        'quick_links'     => $quickLinks,
+                        'suggest_stylist' => $suggestStylist,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini storefront FAQ assistant fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return [
+            'engine'          => 'smart_local',
+            'topic'           => $topic,
+            'answer'          => $localAnswer,
+            'quick_links'     => $quickLinks,
+            'suggest_stylist' => $suggestStylist,
+        ];
+    }
+
     // ─── GEMINI HTTP HELPER ────────────────────────────────────────────────
 
     private function postGemini(array $payload): ?array

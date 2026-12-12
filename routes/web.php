@@ -72,6 +72,9 @@ Route::post('/toko/{slug}/ai-review-summary', [\App\Http\Controllers\AiAssistant
 Route::post('/produk/{slug}/ai-fit', [\App\Http\Controllers\AiAssistantController::class, 'fitAdvisor'])
     ->middleware('throttle:30,1')
     ->name('ai.fit-advisor');
+Route::post('/ai/asisten', [\App\Http\Controllers\AiAssistantController::class, 'faqAssistant'])
+    ->middleware('throttle:30,1')
+    ->name('ai.assistant');
 
 // ─── EDITORIAL / BLOG ─────────────────────────────────────────────────────────
 Route::get('/editorial', [ArticleController::class, 'index'])->name('articles.index');
@@ -198,6 +201,9 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         Route::post('/produk/ai-analyze', [\App\Http\Controllers\AiAssistantController::class, 'analyzePhoto'])
             ->middleware('throttle:20,1')
             ->name('products.ai-analyze');
+        Route::post('/produk/{product}/ai-promo', [\App\Http\Controllers\AiAssistantController::class, 'partnerPromoCaption'])
+            ->middleware('throttle:25,1')
+            ->name('products.ai-promo');
         Route::post('/produk', [PartnerProductController::class, 'store'])->name('products.store');
         Route::get('/produk/{product}/edit', [PartnerProductController::class, 'edit'])->name('products.edit');
         Route::put('/produk/{product}', [PartnerProductController::class, 'update'])->name('products.update');
@@ -225,6 +231,10 @@ Route::prefix('mitra')->name('partner.')->group(function () {
         // Analytics
         Route::get('/analitik', [PartnerAnalyticsController::class, 'index'])->name('analytics');
         Route::get('/analitik/data', [PartnerAnalyticsController::class, 'data'])->name('analytics.data');
+        Route::get('/analitik/export-csv', [PartnerAnalyticsController::class, 'exportCsv'])->name('analytics.export-csv');
+        Route::post('/analitik/ai-insight', [\App\Http\Controllers\AiAssistantController::class, 'partnerSalesInsights'])
+            ->middleware('throttle:20,1')
+            ->name('analytics.ai-insight');
 
         // Pesanan
         Route::get('/pesanan', [\App\Http\Controllers\Partner\PartnerOrderController::class, 'index'])->name('orders.index');
@@ -378,6 +388,11 @@ Route::prefix(config('admin.entry_path'))->group(function () {
         // Laporan Penjualan & Struk
         Route::get('/laporan-penjualan', [\App\Http\Controllers\Admin\SalesReportController::class, 'index'])
             ->name('admin.sales.report');
+        Route::get('/laporan-penjualan/export-csv', [\App\Http\Controllers\Admin\SalesReportController::class, 'exportCsv'])
+            ->name('admin.sales.export-csv');
+        Route::post('/laporan-penjualan/ai-insight', [\App\Http\Controllers\AiAssistantController::class, 'adminSalesInsights'])
+            ->middleware('throttle:20,1')
+            ->name('admin.sales.ai-insight');
         Route::get('/laporan-penjualan/struk/{order}', [\App\Http\Controllers\Admin\SalesReportController::class, 'pdf'])
             ->name('admin.sales.receipt');
 

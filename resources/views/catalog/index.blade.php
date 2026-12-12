@@ -114,18 +114,21 @@
             <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 bg-charcoal px-5 py-3.5 text-white transition-colors hover:bg-charcoal-soft">
                 <div>
                     <span class="rounded bg-accent px-2 py-0.5 text-[10px] font-extrabold tracking-widest uppercase">AI ThriftHub</span>
-                    <span class="ml-2 text-sm font-bold">AI Stylist (Cari Outfit Budget) & Visual Search (Cari dari Foto)</span>
+                    <span class="ml-2 text-sm font-bold">AI Stylist, Visual Search & Asisten Belanja 24 Jam</span>
                 </div>
                 <span class="text-xs font-semibold text-[#D6D3D1]">Buka / Tutup ▾</span>
             </summary>
 
             <div class="p-5">
-                <div class="mb-4 flex gap-2 border-b border-border pb-3">
+                <div class="mb-4 flex flex-wrap gap-2 border-b border-border pb-3">
                     <button type="button" id="ai-tab-stylist" onclick="switchAiCatalogTab('stylist')" class="btn-editorial-sm bg-charcoal text-white">
                         AI Stylist (Teks)
                     </button>
                     <button type="button" id="ai-tab-visual" onclick="switchAiCatalogTab('visual')" class="btn-editorial-sm border border-border-strong bg-surface text-ink-muted hover:text-ink">
                         Visual Search (Cari dari Foto)
+                    </button>
+                    <button type="button" id="ai-tab-assistant" onclick="switchAiCatalogTab('assistant')" class="btn-editorial-sm border border-border-strong bg-surface text-ink-muted hover:text-ink">
+                        Tanya Asisten (FAQ 24 Jam)
                     </button>
                 </div>
 
@@ -180,6 +183,41 @@
                     </form>
                     <p class="mt-2 text-[11px] text-ink-muted">Unggah foto inspirasi outfit dari galeri atau Pinterest — AI mencocokkan jenis, warna, dan gaya dengan stok aktif ThriftHub.</p>
                     <div id="ai-visual-result" class="mt-4 hidden space-y-4 border-t border-border pt-4"></div>
+                </div>
+
+                {{-- TAB 3: ASISTEN BELANJA & FAQ 24 JAM --}}
+                <div id="ai-pane-assistant" class="hidden">
+                    <form id="ai-assistant-form" onsubmit="runAiAssistant(event)" class="flex flex-col gap-2.5 sm:flex-row">
+                        <label for="ai-assistant-input" class="sr-only">Tanyakan seputar belanja di ThriftHub</label>
+                        <input
+                            id="ai-assistant-input"
+                            type="text"
+                            required
+                            minlength="3"
+                            maxlength="300"
+                            placeholder="Contoh: Gimana cara tawar harga (nego) atau apakah bisa COD?"
+                            class="input-editorial flex-1"
+                        >
+                        <button type="submit" id="ai-assistant-btn" class="btn-primary shrink-0 px-5 text-xs">
+                            Tanya Asisten
+                        </button>
+                    </form>
+                    <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="font-semibold text-ink-muted">FAQ cepat:</span>
+                        <button type="button" onclick="quickAssistant('Bagaimana cara tawar harga atau nego di ThriftHub?')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Cara tawar harga?
+                        </button>
+                        <button type="button" onclick="quickAssistant('Apakah bisa COD dan bagaimana perhitungan ongkirnya?')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            COD &amp; Ongkir
+                        </button>
+                        <button type="button" onclick="quickAssistant('Apakah pakaian thrift di sini sudah dicuci dan bersih?')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Status cuci &amp; kondisi
+                        </button>
+                        <button type="button" onclick="quickAssistant('Bagaimana kalau barang tidak sesuai atau ingin komplain?')" class="rounded-full border border-border bg-canvas px-2.5 py-1 font-semibold text-ink hover:border-ink">
+                            Komplain &amp; Refund
+                        </button>
+                    </div>
+                    <div id="ai-assistant-result" class="mt-4 hidden border-t border-border pt-4"></div>
                 </div>
             </div>
         </details>
@@ -381,13 +419,70 @@
             };
 
             window.switchAiCatalogTab = function (tab) {
-                const isStylist = tab === 'stylist';
-                document.getElementById('ai-pane-stylist')?.classList.toggle('hidden', !isStylist);
-                document.getElementById('ai-pane-visual')?.classList.toggle('hidden', isStylist);
-                const bS = document.getElementById('ai-tab-stylist');
-                const bV = document.getElementById('ai-tab-visual');
-                if (bS) bS.className = 'btn-editorial-sm ' + (isStylist ? 'bg-charcoal text-white' : 'border border-border-strong bg-surface text-ink-muted hover:text-ink');
-                if (bV) bV.className = 'btn-editorial-sm ' + (!isStylist ? 'bg-charcoal text-white' : 'border border-border-strong bg-surface text-ink-muted hover:text-ink');
+                ['stylist', 'visual', 'assistant'].forEach(t => {
+                    const active = tab === t;
+                    document.getElementById('ai-pane-' + t)?.classList.toggle('hidden', !active);
+                    const btn = document.getElementById('ai-tab-' + t);
+                    if (btn) btn.className = 'btn-editorial-sm ' + (active ? 'bg-charcoal text-white' : 'border border-border-strong bg-surface text-ink-muted hover:text-ink');
+                });
+            };
+
+            window.quickAssistant = function (q) {
+                const input = document.getElementById('ai-assistant-input');
+                if (!input) return;
+                input.value = q;
+                document.getElementById('ai-assistant-form').requestSubmit();
+            };
+
+            window.runAiAssistant = async function (e) {
+                e.preventDefault();
+                const input = document.getElementById('ai-assistant-input');
+                const btn = document.getElementById('ai-assistant-btn');
+                const box = document.getElementById('ai-assistant-result');
+                const question = (input.value || '').trim();
+                if (question.length < 3) return;
+
+                btn.disabled = true;
+                btn.textContent = 'Menjawab...';
+                box.classList.remove('hidden');
+                box.innerHTML = '<p class="text-xs font-semibold text-ink-muted">Asisten ThriftHub sedang menyiapkan jawaban...</p>';
+
+                try {
+                    const res = await fetch('{{ route("ai.assistant") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({ question }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal menghubungi Asisten.');
+
+                    const d = json.data;
+                    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                    const links = (d.quick_links || []).map(l => `<a href="${esc(l.url)}" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">${esc(l.label)} →</a>`).join('');
+                    const stylistBtn = d.suggest_stylist
+                        ? '<button type="button" onclick="switchAiCatalogTab(\'stylist\')" class="btn-editorial-sm bg-accent text-white">Buka AI Stylist</button>'
+                        : '';
+
+                    box.innerHTML = `
+                        <div class="rounded-xl border border-border bg-canvas p-4 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-extrabold tracking-widest text-accent uppercase">${esc(d.topic)}</span>
+                                <span class="rounded-full bg-sage-tint px-2 py-0.5 text-[10px] font-bold text-sage">${d.engine === 'gemini' ? 'Gemini CS 24 Jam' : 'Asisten Instan 24 Jam'}</span>
+                            </div>
+                            <p class="mt-2 leading-relaxed text-ink">${esc(d.answer)}</p>
+                            <div class="mt-3 flex flex-wrap gap-2">${links}${stylistBtn}</div>
+                        </div>
+                    `;
+                } catch (err) {
+                    box.innerHTML = `<p class="rounded-lg border border-accent/30 bg-accent-tint px-3 py-2 text-xs font-semibold text-accent">${err.message || 'Gagal memuat jawaban.'}</p>`;
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Tanya Asisten';
+                }
             };
 
             window.runAiVisualSearch = async function (e) {

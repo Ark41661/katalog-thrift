@@ -122,6 +122,7 @@
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" onclick="openPromoAiModal({{ $p->id }}, {{ Js::from($p->name) }}, '{{ route('partner.products.ai-promo', $p) }}')" class="btn-editorial-sm bg-charcoal text-white hover:bg-charcoal-soft">Promo AI</button>
                                             <a href="{{ route('partner.products.edit', $p) }}" class="btn-editorial-sm border border-border-strong bg-surface text-ink hover:bg-surface-muted">Edit</a>
                                             <button type="button" onclick="deleteSingleProduct('{{ route('partner.products.destroy', $p) }}')" class="btn-editorial-sm bg-accent text-white hover:bg-accent-hover">Hapus</button>
                                         </div>
@@ -150,6 +151,55 @@
                 <button type="button" onclick="closeVariants()" aria-label="Tutup modal" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink">✕</button>
             </div>
             <div id="vars-content"></div>
+        </div>
+    </div>
+
+    {{-- AI Promo Caption Generator Modal (Minggu 5 UMKM) --}}
+    <div id="promo-ai-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/55 p-4 backdrop-blur-xs">
+        <div class="card-surface max-h-[85vh] w-full max-w-xl overflow-y-auto overscroll-contain p-6 shadow-2xl">
+            <div class="mb-4 flex items-center justify-between border-b border-border pb-3">
+                <div>
+                    <p class="text-[10px] font-extrabold tracking-widest text-accent uppercase">AI Konten Promosi UMKM</p>
+                    <h3 id="promo-ai-title" class="text-base font-extrabold text-ink">Buat Caption Promosi</h3>
+                </div>
+                <button type="button" onclick="closePromoAiModal()" aria-label="Tutup modal" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink">✕</button>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="promo-ai-platform" class="label-editorial">Platform Tujuan</label>
+                    <select id="promo-ai-platform" class="input-editorial text-xs">
+                        <option value="instagram">Instagram Feed / Story</option>
+                        <option value="tiktok">TikTok Video / Caption</option>
+                        <option value="whatsapp">WhatsApp Broadcast / Status</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="promo-ai-tone" class="label-editorial">Gaya Bahasa</label>
+                    <select id="promo-ai-tone" class="input-editorial text-xs">
+                        <option value="santai">Santai & Ramah Mahasiswa</option>
+                        <option value="persuasif">Persuasif & Cepat Closing</option>
+                        <option value="profesional">Rapi & Profesional</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+                <button type="button" id="promo-ai-generate-btn" onclick="generatePromoAiCaption()" class="btn-primary text-xs">
+                    Buat Caption Promosi AI
+                </button>
+                <button type="button" id="promo-ai-copy-btn" onclick="copyPromoAiCaption()" class="btn-secondary hidden text-xs">
+                    Salin Caption
+                </button>
+            </div>
+
+            <div id="promo-ai-output" class="mt-4 hidden space-y-3 border-t border-border pt-4">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span id="promo-ai-engine" class="rounded-full bg-sage-tint px-2.5 py-0.5 font-extrabold text-sage uppercase">AI Ready</span>
+                    <span id="promo-ai-copy-status" class="font-semibold text-sage"></span>
+                </div>
+                <textarea id="promo-ai-textarea" rows="8" class="input-editorial w-full text-xs leading-relaxed"></textarea>
+            </div>
         </div>
     </div>
 
@@ -227,6 +277,75 @@
             const modal = document.getElementById('variants-popup');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        let currentPromoAiUrl = '';
+        function openPromoAiModal(productId, productName, endpointUrl) {
+            currentPromoAiUrl = endpointUrl;
+            document.getElementById('promo-ai-title').textContent = productName;
+            document.getElementById('promo-ai-output').classList.add('hidden');
+            document.getElementById('promo-ai-copy-btn').classList.add('hidden');
+            document.getElementById('promo-ai-copy-status').textContent = '';
+            const modal = document.getElementById('promo-ai-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closePromoAiModal() {
+            const modal = document.getElementById('promo-ai-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        async function generatePromoAiCaption() {
+            if (!currentPromoAiUrl) return;
+            const btn = document.getElementById('promo-ai-generate-btn');
+            const copyBtn = document.getElementById('promo-ai-copy-btn');
+            const out = document.getElementById('promo-ai-output');
+            const ta = document.getElementById('promo-ai-textarea');
+            const engineEl = document.getElementById('promo-ai-engine');
+            const statusEl = document.getElementById('promo-ai-copy-status');
+
+            btn.disabled = true;
+            btn.textContent = 'Menyusun caption...';
+            statusEl.textContent = '';
+            try {
+                const res = await fetch(currentPromoAiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        platform: document.getElementById('promo-ai-platform').value,
+                        tone: document.getElementById('promo-ai-tone').value,
+                    }),
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal membuat caption.');
+
+                ta.value = json.data.full_copy || '';
+                engineEl.textContent = json.data.engine === 'gemini' ? 'Gemini Copywriter AI' : 'Smart Promo Generator';
+                out.classList.remove('hidden');
+                copyBtn.classList.remove('hidden');
+            } catch (err) {
+                alert(err.message || 'Gagal membuat caption promosi.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Buat Caption Promosi AI';
+            }
+        }
+        async function copyPromoAiCaption() {
+            const ta = document.getElementById('promo-ai-textarea');
+            const statusEl = document.getElementById('promo-ai-copy-status');
+            if (!ta.value) return;
+            try {
+                await navigator.clipboard.writeText(ta.value);
+                statusEl.textContent = 'Caption tersalin!';
+            } catch {
+                ta.select();
+                document.execCommand('copy');
+                statusEl.textContent = 'Caption tersalin!';
+            }
         }
     </script>
     @endpush
