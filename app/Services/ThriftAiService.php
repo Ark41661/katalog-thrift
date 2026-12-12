@@ -87,24 +87,33 @@ PROMPT;
             ];
 
             $data = $this->postGemini($payload);
-            if (!is_array($data) || empty($data['name'])) {
+            if (!is_array($data) || (empty($data['name']) && empty($data['product_type']))) {
+                Log::warning('Gemini vision returned incomplete payload', ['keys' => is_array($data) ? array_keys($data) : null]);
                 return null;
             }
 
             $validTypes = array_keys(config('catalog.product_types', []));
             $type = $this->normalizeProductType((string) ($data['product_type'] ?? ''), $validTypes);
+            $typeLabels = config('catalog.product_types', []);
+            $typeLabel = $typeLabels[$type]['label'] ?? ucfirst($type);
             $validStyles = ['casual', 'streetwear', 'vintage', 'formal', 'sporty'];
             $style = in_array(strtolower((string) ($data['style_type'] ?? '')), $validStyles, true)
                 ? strtolower((string) $data['style_type'])
                 : 'casual';
+            $color = Str::limit(trim((string) ($data['color'] ?? 'Netral')), 40, '');
+            $brand = Str::limit(trim((string) ($data['brand'] ?? 'Preloved Pilihan')), 60, '');
+            $name = trim((string) ($data['name'] ?? ''));
+            if ($name === '') {
+                $name = trim("{$typeLabel} {$brand} {$color}");
+            }
 
             return [
-                'name'         => Str::limit(trim((string) $data['name']), 120, ''),
-                'brand'        => Str::limit(trim((string) ($data['brand'] ?? 'Preloved Pilihan')), 60, ''),
+                'name'         => Str::limit($name, 120, ''),
+                'brand'        => $brand,
                 'product_type' => $type,
                 'style_type'   => $style,
-                'color'        => Str::limit(trim((string) ($data['color'] ?? 'Netral')), 40, ''),
-                'size'         => Str::limit(trim((string) ($data['size'] ?? 'L')), 20, ''),
+                'color'        => $color,
+                'size'         => Str::limit(trim((string) ($data['size'] ?? ($type === 'shoes' ? '42' : 'L'))), 20, ''),
                 'condition'    => Str::limit(trim((string) ($data['condition'] ?? '9/10')), 20, ''),
                 'price'        => max(35000, min(2500000, (int) ($data['price'] ?? 175000))),
                 'chest_cm'     => isset($data['chest_cm']) && is_numeric($data['chest_cm']) ? max(40, min(160, (int) $data['chest_cm'])) : null,
@@ -1072,26 +1081,31 @@ PROMPT;
         $h = imagesy($src);
         $maxSide = 768;
 
-        if ($w > $maxSide || $h > $maxSide) {
-            $scale = min($maxSide / max(1, $w), $maxSide / max(1, $h));
-            $nw = max(1, (int) round($w * $scale));
-            $nh = max(1, (int) round($h * $scale));
-            $dst = imagecreatetruecolor($nw, $nh);
-            imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-            imagedestroy($src);
-            $src = $dst;
-        }
+        $scale = ($w > $maxSide || $h > $maxSide)
+            ? min($maxSide / max(1, $w), $maxSide / max(1, $h))
+            : 1.0;
+        $nw = max(1, (int) round($w * $scale));
+        $nh = max(1, (int) round($h * $scale));
+
+        // Always flatten onto a clean white canvas & encode as JPEG so transparent PNG/WebP/JFIF work reliably with Gemini
+        $dst = imagecreatetruecolor($nw, $nh);
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        unset($src);
 
         ob_start();
-        imagejpeg($src, null, 82);
+        imagejpeg($dst, null, 82);
         $jpeg = ob_get_clean();
-        imagedestroy($src);
+        unset($dst);
 
-        if (is_string($jpeg) && strlen($jpeg) > 100 && strlen($jpeg) < strlen($bytes)) {
+        if (is_string($jpeg) && strlen($jpeg) > 100) {
             return [$jpeg, 'image/jpeg'];
         }
 
-        return [$bytes, $mime];
+        // Normalize fallback MIME to Gemini-supported image types
+        $safeMime = in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) ? $mime : 'image/jpeg';
+        return [$bytes, $safeMime];
     }
 
     private function curlIpv4Options(): array
@@ -1758,12 +1772,19 @@ PROMPT;
                     }
                 }
                 if (!is_string($text) || trim($text) === '') {
+                    Log::warning('Gemini API returned empty text', [
+                        'model'         => $model,
+                        'finish_reason' => data_get($response->json(), 'candidates.0.finishReason'),
+                    ]);
                     continue;
                 }
 
-                // Strip accidental markdown fences
+                // Strip accidental markdown fences and extract JSON object if surrounded by extra prose
                 $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text));
                 $decoded = json_decode($clean, true);
+                if (!is_array($decoded) && preg_match('/\{[\s\S]*\}/', $clean, $m)) {
+                    $decoded = json_decode($m[0], true);
+                }
 
                 // Unwrap single-element JSON list [{...}] if Gemini wraps the object in an array
                 if (is_array($decoded) && array_is_list($decoded) && isset($decoded[0]) && is_array($decoded[0])) {
@@ -1773,6 +1794,11 @@ PROMPT;
                 if (is_array($decoded)) {
                     return $decoded;
                 }
+
+                Log::warning('Gemini API returned unparseable JSON', [
+                    'model'   => $model,
+                    'snippet' => Str::limit($clean, 200),
+                ]);
             } catch (\Throwable $e) {
                 Log::warning('Gemini API request exception', ['model' => $model, 'error' => $e->getMessage()]);
                 if (!$isUnitTest) {

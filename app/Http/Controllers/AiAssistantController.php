@@ -23,7 +23,10 @@ class AiAssistantController extends Controller
     public function analyzePhoto(Request $request): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,jfif,png,webp', 'max:8192'],
+        ], [
+            'image.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'image.max'   => 'Ukuran foto maksimal 8MB.',
         ]);
 
         $suggestion = $this->ai->analyzeProductPhoto($request->file('image'));
@@ -83,7 +86,10 @@ class AiAssistantController extends Controller
     public function visualSearch(Request $request): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,jfif,png,webp', 'max:8192'],
+        ], [
+            'image.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'image.max'   => 'Ukuran foto maksimal 8MB.',
         ]);
 
         return response()->json([
