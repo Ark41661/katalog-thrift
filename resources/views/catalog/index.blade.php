@@ -527,10 +527,15 @@
                         </a>
                     `).join('');
 
+                    const engineBadge = d.engine === 'gemini_vision'
+                        ? '<span class="rounded-full bg-sage-tint px-2.5 py-0.5 text-[10px] font-extrabold text-sage">Gemini Vision Fusion</span>'
+                        : '<span class="rounded-full bg-amber-tint px-2.5 py-0.5 text-[10px] font-extrabold text-amber">Pixel CV Offline</span>';
+
                     box.innerHTML = `
                         <div class="rounded-xl border border-border bg-canvas p-4 text-xs">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-extrabold tracking-widest text-accent uppercase">Visual Search</span>
+                                ${engineBadge}
                                 <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.product_type)}</span>
                                 <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.color)}</span>
                                 <span class="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-ink border border-border">${esc(d.detected?.style_type)}</span>

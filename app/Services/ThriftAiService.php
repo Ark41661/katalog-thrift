@@ -92,7 +92,7 @@ PROMPT;
             }
 
             $validTypes = array_keys(config('catalog.product_types', []));
-            $type = in_array($data['product_type'] ?? '', $validTypes, true) ? $data['product_type'] : 'hoodie';
+            $type = $this->normalizeProductType((string) ($data['product_type'] ?? ''), $validTypes);
             $validStyles = ['casual', 'streetwear', 'vintage', 'formal', 'sporty'];
             $style = in_array(strtolower((string) ($data['style_type'] ?? '')), $validStyles, true)
                 ? strtolower((string) $data['style_type'])
@@ -757,10 +757,12 @@ PROMPT;
             }
 
             if ($pixelSim !== null && $semanticScore !== null) {
-                // Fuse real pixel similarity + Gemini Vision semantics (favor exact pixel match heavily when >= 88%)
+                // Fuse real pixel similarity + Gemini Vision semantics:
+                // - Exact/near-identical catalog photo (pixelSim >= 88%) keeps strong pixel weight
+                // - Different photo from web/Pinterest leans heavily on Gemini Vision category/brand/color semantics
                 $combined = $pixelSim >= 88.0
-                    ? ($pixelSim * 0.75 + $semanticScore * 0.25)
-                    : ($pixelSim * 0.45 + $semanticScore * 0.55);
+                    ? ($pixelSim * 0.72 + $semanticScore * 0.28)
+                    : ($pixelSim * 0.30 + $semanticScore * 0.70);
             } elseif ($pixelSim !== null) {
                 // Pure pixel computer vision + dominant color tie-breaker
                 $pColor = strtolower((string) $p->color);
@@ -1739,7 +1741,22 @@ PROMPT;
                     continue;
                 }
 
-                $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+                $parts = data_get($response->json(), 'candidates.0.content.parts', []);
+                $text = null;
+                if (is_array($parts)) {
+                    foreach ($parts as $part) {
+                        if (!empty($part['thought'])) {
+                            continue;
+                        }
+                        if (isset($part['text']) && is_string($part['text']) && trim($part['text']) !== '') {
+                            $text = $part['text'];
+                            break;
+                        }
+                    }
+                    if ($text === null && isset($parts[0]['text']) && is_string($parts[0]['text'])) {
+                        $text = $parts[0]['text'];
+                    }
+                }
                 if (!is_string($text) || trim($text) === '') {
                     continue;
                 }
@@ -1747,6 +1764,11 @@ PROMPT;
                 // Strip accidental markdown fences
                 $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text));
                 $decoded = json_decode($clean, true);
+
+                // Unwrap single-element JSON list [{...}] if Gemini wraps the object in an array
+                if (is_array($decoded) && array_is_list($decoded) && isset($decoded[0]) && is_array($decoded[0])) {
+                    $decoded = $decoded[0];
+                }
 
                 if (is_array($decoded)) {
                     return $decoded;
@@ -1760,5 +1782,40 @@ PROMPT;
         }
 
         return null;
+    }
+
+    private function normalizeProductType(string $rawType, array $validTypes): string
+    {
+        $clean = strtolower(trim($rawType));
+        if (in_array($clean, $validTypes, true)) {
+            return $clean;
+        }
+
+        $aliases = [
+            'shoes'  => ['sepatu', 'shoe', 'sneaker', 'sneakers', 'footwear', 'boot', 'boots', 'sandal', 'loafers'],
+            'hat'    => ['topi', 'cap', 'beanie', 'bucket hat', 'headwear'],
+            'bag'    => ['tas', 'backpack', 'tote', 'sling bag', 'ransel', 'waistbag'],
+            'jacket' => ['jaket', 'outer', 'outerwear', 'coat', 'parka', 'windbreaker', 'varsity', 'blazer', 'denim jacket'],
+            'hoodie' => ['sweater', 'crewneck', 'sweatshirt', 'pullover', 'fleece', 'zip hoodie'],
+            'shirt'  => ['kemeja', 'flanel', 'flannel', 'oxford', 'blouse'],
+            'tshirt' => ['kaos', 't-shirt', 'tee', 'knit', 'rajut', 'polo'],
+            'pants'  => ['celana', 'jeans', 'chino', 'cargo', 'trouser', 'trousers', 'denim pants'],
+            'shorts' => ['celana pendek', 'short', 'boardshort'],
+            'dress'  => ['gaun', 'rok', 'skirt', 'midi dress'],
+            'scarf'  => ['syal', 'shawl', 'bandana'],
+        ];
+
+        foreach ($aliases as $canonical => $words) {
+            if (!in_array($canonical, $validTypes, true)) {
+                continue;
+            }
+            foreach ($words as $w) {
+                if (str_contains($clean, $w)) {
+                    return $canonical;
+                }
+            }
+        }
+
+        return in_array('hoodie', $validTypes, true) ? 'hoodie' : ($validTypes[0] ?? 'hoodie');
     }
 }
