@@ -1621,7 +1621,11 @@ PROMPT;
             ['label' => 'Jelajahi Katalog', 'url' => route('catalog.index')],
         ];
 
-        if (preg_match('/(nego|tawar|diskon|murah|offer)/i', $lower)) {
+        if (preg_match('/(mitra|partner|penjual|seller|buka toko|daftar toko|jualan|komisi|pencairan|payout)/i', $lower)) {
+            $topic = 'Mekanisme & Biaya Gabung Mitra Toko';
+            $localAnswer = "Mitra di ThriftHub adalah pemilik UMKM / toko thrift yang berjualan di platform ini (saat ini ada {$partnerCount} toko terverifikasi). Pendaftaran Mitra 100% GRATIS tanpa biaya di awal atau langganan bulanan. Mekanismenya: daftar & verifikasi Admin → unggah produk (dibantu AI Auto-Listing & AI Caption Promo) → saat pesanan laku & dibayar pembeli, dana ditampung aman oleh platform lalu bisa kamu cairkan kapan saja (minimal Rp 50.000) dengan potongan komisi layanan 5% hanya dari transaksi yang berhasil.";
+            $quickLinks[] = ['label' => 'Daftar Mitra Toko (Gratis)', 'url' => route('partner.register')];
+        } elseif (preg_match('/(nego|tawar|diskon|murah|offer)/i', $lower)) {
             $topic = 'Cara Tawar Harga (Make an Offer)';
             $localAnswer = 'Di ThriftHub kamu bisa menawar harga secara resmi langsung di dalam aplikasi: buka halaman produk → klik "Chat Toko" → masukkan harga tawaran di kotak Tawar Harga. Jika penjual menyetujui, klik "Checkout Harga Deal" maka harga kesepakatan otomatis terpasang sekali pakai di halaman Checkout (dan tetap bisa digabung dengan Voucher Promo).';
         } elseif (preg_match('/(ongkir|cod|kirim|ekspedisi|kurir|resi|antar)/i', $lower)) {
@@ -1637,15 +1641,11 @@ PROMPT;
         } elseif (preg_match('/(bayar|transfer|midtrans|refund|komplain|batal|dispute|aman|tipu)/i', $lower)) {
             $topic = 'Pembayaran Aman, Pembatalan & Komplain';
             $localAnswer = 'Pembayaran di ThriftHub (Transfer Bank + unggah bukti, COD zona dekat, atau Midtrans) ditampung aman oleh platform sebelum dicairkan ke toko mitra. Pesanan berstatus Pending dapat dibatalkan kapan saja (stok otomatis kembali), dan bila barang diterima tidak sesuai deskripsi, kamu dapat mengajukan Komplain/Dispute berlampiran foto bukti untuk ditinjau Admin.';
-        } elseif (preg_match('/(mitra|jual|buka toko|daftar toko|komisi|pencairan|payout)/i', $lower)) {
-            $topic = 'Gabung Mitra Toko UMKM';
-            $localAnswer = "Saat ini sudah ada {$partnerCount} toko thrift terverifikasi di ThriftHub. Mitra mendapatkan fitur AI Auto-Listing dari foto, AI Generator Caption Promosi, AI Saran Batas Nego, Analitik 5 Insight + Ekspor CSV, serta pencairan dana transparan (minimal Rp 50.000 dengan komisi platform 5% per transaksi sukses).";
-            $quickLinks[] = ['label' => 'Daftar Mitra Toko', 'url' => route('partner.register')];
         } elseif ($suggestStylist) {
             $topic = 'Rekomendasi Outfit & Budget';
             $localAnswer = "Untuk mencarikan kombinasi outfit sesuai gaya, ukuran, dan budget dari {$activeCount} produk aktif kami, langsung gunakan tab \"AI Stylist (Teks)\" di sebelah kiri ya — AI akan langsung merangkai paket produk asli dari katalog ThriftHub!";
         } else {
-            $localAnswer = "Halo! Saya Asisten Belanja ThriftHub. Saat ini tersedia {$activeCount} item thrift aktif ({$washedCount} sudah dicuci) dari {$partnerCount} toko terverifikasi. Kamu bisa bertanya seputar cara tawar harga (nego), ongkir & COD, cek ukuran cm, jaminan kebersihan, pembayaran/komplain, atau cara daftar menjadi mitra toko.";
+            $localAnswer = "Halo! Saya Asisten Belanja ThriftHub. Saat ini tersedia {$activeCount} item thrift aktif ({$washedCount} sudah dicuci) dari {$partnerCount} toko terverifikasi. Kamu bisa bertanya seputar cara tawar harga (nego), ongkir & COD, cek ukuran cm, jaminan kebersihan, pembayaran/komplain, atau mekanisme daftar menjadi mitra toko (gratis).";
         }
 
         if ($this->hasGeminiKey()) {
@@ -1654,9 +1654,9 @@ PROMPT;
                     . "Fakta sistem resmi ThriftHub (jangan mengarang fitur di luar ini):\n"
                     . "- Total produk aktif: {$activeCount} ({$washedCount} sudah dicuci), mitra terverifikasi: {$partnerCount}.\n"
                     . "- Fitur pembeli: Filter Sudah Dicuci, ukuran LD/P (cm), AI Fit Advisor, AI Stylist (cari outfit budget), Visual Search (cari dari foto), Tawar Harga resmi (Make an Offer) di chat yg langsung berlaku 1x di checkout, COD zona dekat, Transfer Bank (+ bukti), Voucher Promo, Komplain/Dispute + Refund.\n"
-                    . "- Fitur mitra UMKM: AI Auto-Listing dari foto, AI Caption Promo sosmed, AI Saran Batas Nego, Analitik 5 Insight + Ekspor CSV, Pencairan Dana (min Rp 50.000, komisi platform 5%).\n"
+                    . "- Mekanisme & biaya Mitra UMKM: Mitra adalah pemilik toko thrift yang berjualan di ThriftHub. Pendaftaran 100% GRATIS tanpa biaya di awal/bulanan. Alur: daftar -> verifikasi Admin -> unggah produk (dibantu AI Auto-Listing & AI Caption Promo) -> jual & proses pesanan -> dana ditampung aman di platform -> ajukan pencairan dana kapan saja (min Rp 50.000) dengan komisi layanan 5% hanya dari transaksi yang berhasil.\n"
                     . "Pertanyaan pengguna: \"{$cleanQ}\"\n"
-                    . 'Jawab ramah, ringkas (2-3 kalimat bahasa Indonesia), dan akurat. Kembalikan HANYA JSON valid: {"topic":"judul topik singkat","answer":"jawaban ramah & jelas"}';
+                    . 'Jawab ramah, ringkas (2-4 kalimat bahasa Indonesia), dan langsung menjawab inti pertanyaan pengguna. Kembalikan HANYA JSON valid: {"topic":"judul topik singkat","answer":"jawaban ramah & jelas"}';
 
                 $data = $this->postGemini([
                     'contents'         => [['parts' => [['text' => $prompt]]]],
@@ -1696,6 +1696,10 @@ PROMPT;
         }
 
         $configured = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        $configured = trim((string) preg_replace('/^(?:GEMINI_MODEL=|models\/)+/i', '', $configured));
+        if (!preg_match('/^[a-zA-Z0-9._-]+$/', $configured)) {
+            $configured = 'gemini-3.5-flash-lite';
+        }
         $candidates = array_values(array_unique(array_filter([
             $configured,
             'gemini-3.5-flash-lite',
@@ -1725,11 +1729,11 @@ PROMPT;
                 if (!$response->successful()) {
                     $status = $response->status();
                     Log::warning('Gemini API HTTP error', ['model' => $model, 'status' => $status]);
-                    if (!$isUnitTest && in_array($status, [404, 429, 503], true)) {
+                    if (!$isUnitTest && in_array($status, [400, 404, 429, 503], true)) {
                         Cache::put($cooldownKey, true, 1800);
                     }
-                    // Invalid key (400/401/403) won't succeed on another model either
-                    if (in_array($status, [400, 401, 403], true)) {
+                    // Invalid key (401/403) won't succeed on another model either
+                    if (in_array($status, [401, 403], true)) {
                         return null;
                     }
                     continue;

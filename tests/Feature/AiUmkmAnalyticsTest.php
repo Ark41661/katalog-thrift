@@ -198,6 +198,15 @@ class AiUmkmAnalyticsTest extends TestCase
             ->assertJsonPath('data.topic', 'Cara Tawar Harga (Make an Offer)');
         $this->assertStringContainsString('Checkout Harga Deal', (string) $negoRes->json('data.answer'));
 
+        // Buyer asks about partner onboarding + fees (contains BOTH "mitra" and "bayar")
+        $mitraRes = $this->postJson(route('ai.assistant'), [
+            'question' => 'apa maksud mitranya apakah saya harus bayar atau bagaimana mekanismenya?',
+        ]);
+        $mitraRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('data.topic', 'Mekanisme & Biaya Gabung Mitra Toko');
+        $this->assertStringContainsString('100% GRATIS', (string) $mitraRes->json('data.answer'));
+
         // Buyer asks for outfit recommendation -> flags suggest_stylist = true
         $outfitRes = $this->postJson(route('ai.assistant'), [
             'question' => 'Tolong rekomendasi outfit kuliah budget 350rb',
